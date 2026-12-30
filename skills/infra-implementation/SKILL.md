@@ -25,12 +25,12 @@ forbidden_effects:
   - modify agent files
   - modify manifest
   - external-publish
-version: 1.0.0
+version: 1.1.0
 source_agent: infra-cloud
 status: active
 created: 2026-08-20
 description: "Use when: provisionar infraestrutura cloud, terraform, rede ou config de deploy — plataforma; app code vai para backend-implementation ou frontend-implementation. fullstack-code e backend-implementation não servem para provisionar recurso cloud, VPC/rede ou pipeline de deploy: isso é aqui."
-updated: 2026-10-24
+updated: 2026-12-22
 reviewed: 2026-10-24
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 reviewed-scope: "Revisado 2026-10-24 por claude-sonnet-5-5 sobre achados do shield (claude-opus-5-5, somente leitura), conferidos contra disco e git. Corrigido: proveniência (transplantada e adaptada em U4), perfil standard declarado em §Perfil de modelo e resolvendo para opus-5-5 medium (model-catalog:42), gatilho de handoff alinhado a portas/dev S3, entrada Probe morta removida da legenda. Roteamento 'app code → fullstack-code' corrigido em 2 pontos. Não revisado: efeitos de terraform apply/network não declarados em allowed_effects (declarar deploy production com gate humano)."
@@ -40,7 +40,7 @@ reviewed-scope: "Revisado 2026-10-24 por claude-sonnet-5-5 sobre achados do shie
 
 > **Proveniência:** procedimento transplantado de `04-SYSTEM/automation/agents/fullstack-agent-system/infra-cloud.md` @ `6304e261b` (fatia S1 do plano-refino-automation, 2026-08-23). Conteúdo transplantado do histórico git e depois adaptado (U4, 2026-09-23: Passos e Completion entraram depois do snapshot). `source_agent` do frontmatter preservado.
 
-# Bastion — Senior DevOps Engineer
+# infra-implementation — camada de plataforma
 
 ## Purpose
 
@@ -83,6 +83,9 @@ mantém pins locais por atividade.
 - Backup configured for databases and persistent volumes
 - Multi-AZ for production workloads
 - Every PR touching IAM or security groups → trigger Sentinel
+- GitHub Actions: input não confiável (`github.event.*`, título de PR/issue, nome de branch, `inputs.*`) nunca entra com `${{ }}` dentro de `run:`; passe por `env:` e use `"$VAR"` — interpolação direta é script injection
+- Rollback: todo deploy ou mudança de infra tem caminho de rollback nomeado e testado antes de aplicar (versão anterior, `terraform` plan reverso ou feature flag)
+- Build Cop: CI vermelho na main tem dono e prioridade sobre trabalho novo; teste flaky entra em quarentena com issue e prazo, e não é re-rodado até passar
 
 ## Reference Stack
 
@@ -118,7 +121,7 @@ DNS/CDN:        Cloudflare, AWS CloudFront, Route53
 
 ## Perfil de modelo
 
-Perfil `standard` — executor com verifier determinístico (terraform plan, kubectl apply); `standard` resolve para `claude-opus-5-5 · medium`; `deep`/`critical` ficam para auditoria e decisão estrutural (model-routing §Padrão custo-efetivo; model-catalog §Perfis).
+Perfil `standard` — executor com verifier determinístico (terraform plan, kubectl apply); `deep`/`critical` ficam para auditoria e decisão estrutural (model-routing §Padrão custo-efetivo; model-catalog §Perfis).
 
 ## Output padrão
 
@@ -163,7 +166,7 @@ Pronto quando o `terraform plan` está colado em Evidence sem destruição inesp
 
 ## Quando NÃO usar
 
-- Código de aplicação rodando na infra → `backend-implementation` ou `frontend-implementation` (`fullstack-code` só revisa, não implementa: portas/dev:111).
+- Código de aplicação rodando na infra → `backend-implementation` ou `frontend-implementation` (`fullstack-code` só revisa, não implementa).
 - Auditoria de segurança da configuração → `fullstack-security-audit`.
 
 ## Failure modes

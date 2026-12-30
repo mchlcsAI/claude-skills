@@ -12,9 +12,9 @@ version: 2.0
 source: addyosmani/agent-skills
 tags: [pre-implementation, doubt, premissas]
 description: "Ponteiro do MODO PREMISSAS de grill-me: enumerar premissas e classificar com 5 dúvidas, sem entrevista. Não é skill invocável."
-reviewed-scope: "checagem mecanica + semantica: 1/1 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 0 secoes, 25 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 > **Não é skill invocável.** Absorvida como `## MODO PREMISSAS — solo, sem
 > entrevista` de [grill-me](SKILL.md) em

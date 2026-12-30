@@ -26,12 +26,11 @@ forbidden_effects:
   - external-publish
 reads: ["**"]
 writes: ["04-SYSTEM/**", "03-RESOURCES/**"]
-version: 1.2.0
-source_agent: herald
+version: 1.3.0
 status: active
 created: 2026-08-20
 description: "Use when: comprimir fontes ou diff em status, release notes, README, changelog, briefing, corpo de PR ou docstring. Métrica de conteúdo publicado vai para content-analysis; artigo de blog para article-draft; estrutura e voz do texto pronto para content-design e voice-registers."
-updated: 2026-10-25
+updated: 2026-12-25
 reviewed: 2026-10-25
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 reviewed-scope: "Revisao 2026-10-25: proveniencia herald corrigida (nexus-agent-system), Breaking alinhado ao exemplo. Verificado: voice-lint --strict, rotas, ADR dir, agentes vivos. NAO conferido: rubrica de PR Voss como fonte; README fora do vault (registro A vs C) e formato de PR upstream (check-pr-body) ficam para decisao nos callers."
@@ -39,7 +38,7 @@ reviewed-scope: "Revisao 2026-10-25: proveniencia herald corrigida (nexus-agent-
 
 # content-synthesis — output técnico em texto para humanos
 
-> **Proveniência:** procedimento transplantado de `04-SYSTEM/automation/agents/nexus-agent-system/herald.md` @ `6304e261b` (fatia S1 do plano-refino-automation, 2026-08-23). `source_agent` do frontmatter preservado. Em 2026-09-25 saíram o nome de persona e a linha de modelo: skill não escolhe modelo.
+> **Proveniência:** procedimento transplantado de `04-SYSTEM/automation/agents/nexus-agent-system/herald.md` @ `6304e261b` (fatia S1 do plano-refino-automation, 2026-08-23). Em 2026-09-25 saíram o nome de persona e a linha de modelo: skill não escolhe modelo.
 
 ## Propósito
 
@@ -66,7 +65,7 @@ Comprime; não analisa nem inventa.
 7. Texto que sai do vault (PR, issue, README público) só é publicado com
    aprovação humana. Esta skill entrega o rascunho e para. Na rota docs de
    escrita, este texto é produção, não entrega final:
-   ainda passa por content-design-review
+   ainda passa por [content-design-review](../content-design-review/SKILL.md)
    e [voice-registers](../voice-registers/SKILL.md). Se a revisão alterar o texto, o parecer afetado é refeito.
 
 ## Formatos disponíveis
@@ -126,10 +125,11 @@ Gatilho: "content-synthesis pr" ou "descrição do PR"
 
 1. **Diff** — `git diff <base_branch>...HEAD` (ou `git diff main...HEAD`)
 2. **Estruturar** — gerar PR body com:
-   - **Summary** — 1-2 frases: o que muda e por quê
+   - **Summary** — 1-2 frases: o que muda e por quê, mais a menor visualização que deixa o ponto claro, ao lado do texto que ela sustenta: pseudocódigo, árvore de chamadas, árvore de arquivos, esboço em `diff` ou Mermaid. Uma ou duas, não todas
    - **Changes** — bullet list de mudanças agrupadas por área (api, ui, tests, config)
    - **Type** — [ ] bug fix / [ ] feature / [ ] refactor / [ ] docs / [ ] breaking
    - **Testing** — 3 linhas: rodou de fato (comando + saída) / rodou contra mock ou fixture / não verificado
+   - **Evidência:** antes e depois do mesmo caso: o teste que falhava e agora passa (em pseudocódigo), a saída antes e depois ou, em mudança visual, o print antes e depois. Fonte: `pr` de mattpocock/skills (MIT), que credita `show-me` da Humanlayer
    - **Preservado** — contratos e comportamentos que devem continuar iguais, com a verificação que sustenta cada um
    - **Fora do escopo** — o que não foi tratado de propósito; pendências relacionadas
    - **Incidental** — mudança fora do escopo aprovado, destacada (não só justificada)
@@ -178,7 +178,7 @@ Gatilho: "content-synthesis docs" ou "documentar código"
   (§Regras duras de não-invenção), não uma cópia local
 - Sem jargão técnico para audiência não-técnica
 - Máximo 3 níveis de hierarquia em documentos
-- Todo documento tem data, versão e audiência no cabeçalho
+- Status update e briefing levam data, versão e audiência no cabeçalho, porque não herdam data nem versão do git. README, changelog, release notes, corpo de PR, docstring, API docs e ADR seguem a convenção do próprio formato
 - Linguagem: PT-BR para interno, EN para código e documentação pública
 
 ## Output padrão
@@ -195,7 +195,7 @@ Revisão necessária: [sim/não]
 ## Critério de Qualidade
 - Audiência não-técnica entende sem perguntas de follow-up
 - Zero informação inventada — tudo derivado do input
-- Documento tem data, versão e audiência no cabeçalho
+- Cabeçalho conforme o formato (Regras)
 
 ## Exemplos
 
@@ -206,7 +206,7 @@ Revisão necessária: [sim/não]
 **Output:** README.md com title, description (do package.json), Quick Start (pip install + python gameapi.py), Tech Stack (Python stdlib), Usage (exemplo de init de jogo), License MIT — apenas seções com dados reais detectados no repo.
 
 **Input:** "content-synthesis pr para branch feature/auth"
-**Output:** PR body: Summary (1 frase), Changes (5 bullets agrupados: api/ui/tests/config), Type (feature), Testing (curl + pytest commands), Checklist.
+**Output:** PR body: Summary (1 frase), Changes (5 bullets agrupados: api/ui/tests/config), Type (feature), Testing (curl + pytest commands), Checklist. Trecho resumido: o corpo real leva todos os itens dos passos 2 a 4 do protocolo de PR, inclusive Perigo de merge e a abertura humana, salvo template do repo alvo.
 
 ## Quando NÃO usar
 
@@ -229,6 +229,6 @@ Critério de aceite, todos checáveis:
 
 - [ ] Cada afirmação do texto aponta para o input (arquivo, commit ou linha do diff).
 - [ ] `voice-lint.py --strict` sai 0 no artefato (rascunho externo: com `--register A`).
-- [ ] Cabeçalho tem data, versão e audiência (Regras).
+- [ ] Cabeçalho conforme o formato (Regras).
 - [ ] Output padrão preenchido, com `Localização` real no disco.
 - [ ] Texto externo entregue como rascunho, com o pedido de aprovação humana explícito.

@@ -4,18 +4,18 @@ status: active
 kind: reference
 name: check-resolvable
 description: "Spec do MODO ALVO = RESOLVER de [drift-review](SKILL.md). Não é skill invocável."
-version: 1.3
+version: 1.4
 author: Nexus Agent System
 schedule: semanal (sexta-feira, pós-review)
 scheduler_task: revisao-semanal
 tags: [audit, resolver, drift, maintenance, governance]
-updated: 2026-09-24
+updated: 2026-12-24
 parent: "[drift-review](SKILL.md)"
 mode: "ALVO = RESOLVER"
 consolidated-by: R3
-reviewed-scope: "checagem mecanica + semantica: 5/5 wikilinks resolvem; 5/5 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 11 secoes, 192 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
@@ -39,7 +39,7 @@ reviewed: 2026-10-04
 ## Propósito
 Auditar se todos os agentes existentes no filesystem estão no roster canônico (`agent-registry.md`) e as skills em `moc-skills.md`, acessíveis por trigger. Detecta: agentes fantasmas (existem mas não são roteáveis), dead links (registrados mas não existem), triggers obsoletos.
 
-> **Fonte do roster = `agent-registry`** (model/trigger/função). Roteamento (trigger→agente) = `AGENTS.md §Regras de Roteamento`. Skills = `moc-skills.md`. AGENTS.md não é mais parseado como inventário — é firmware+ponteiro (mudança 2026-07-02).
+> **Fonte do roster = `agent-registry`** (ID, tipo, status, path, SHA). Função fica em `04-SYSTEM/automation/agents/_index/moc-agentes.md`; model e triggers, no frontmatter do agente. Roteamento (trigger→agente) = `04-SYSTEM/AGENTS.md` §Regras de Roteamento (não o `AGENTS.md` da raiz, que é o firmware). Skills = `moc-skills.md`. AGENTS.md não é mais parseado como inventário — é firmware+ponteiro (mudança 2026-07-02).
 
 ---
 
@@ -54,8 +54,8 @@ Ative esta skill quando:
 ## Quando NÃO Usar
 - Para verificar funcionalidade de agentes (use `@verify`)
 - Para auditar segurança de agentes (use `@guard`)
-- Após criar 1 agente já registrado em AGENTS.md — check-resolvable é para drift, não confirmação imediata
-- Se AGENTS.md acabou de ser reescrito integralmente (diff será ruidoso)
+- Após criar 1 agente já registrado em `agent-contracts.json` — check-resolvable é para drift, não confirmação imediata
+- Se `04-SYSTEM/AGENTS.md` acabou de ser reescrito integralmente (diff será ruidoso)
 
 ---
 
@@ -74,7 +74,7 @@ Resolucao canonica em model-routing.
 Saída vai para `$TMPDIR` (ou o scratchpad da sessão), nunca `/tmp` fixo nem o vault.
 
 ```bash
-# Agentes: agents/active/*.md vs runtime/agent-contracts.json, nos dois sentidos,
+# Agentes: agents/agents/*/*.md vs runtime/agent-contracts.json, nos dois sentidos,
 # mais instalação em ~/.claude/agents/ (AGENT_UNREGISTERED, AGENT_FILE_MISSING,
 # AGENT_NOT_INSTALLED, AGENT_INSTALL_DIVERGES). Conferir `scanned.agents` antes de aceitar 0.
 python3 04-SYSTEM/scripts/drift-structural.py > "$TMPDIR/drift-structural.json"
@@ -90,8 +90,8 @@ python3 04-SYSTEM/scripts/check-links.py
 ```
 
 ### PASSO 2 — Fontes canônicas
-- Agentes: `04-SYSTEM/automation/agents/nexus-system/runtime/agent-contracts.json` (`agents`) — é o que PASSO 1 compara com `agents/active/`.
-- Roster roteável (model/trigger/função): `04-SYSTEM/automation/registry/agent-registry.md`, gerado pelo builder; nunca editar à mão.
+- Agentes: `04-SYSTEM/automation/agents/nexus-system/runtime/agent-contracts.json` (`agents`) — é o que PASSO 1 compara com `agents/agents/`.
+- Roster (ID, tipo, status, path, SHA): `04-SYSTEM/automation/registry/agent-registry.md`, gerado pelo builder; nunca editar à mão.
 - Skills: `04-SYSTEM/automation/agents/_index/moc-skills.md` + árvore `04-SYSTEM/automation/skills/`.
 - Redirects e suppressions de link: `04-SYSTEM/system/governance/link-redirects.json`. Suppression é alvo inexistente real com owner; continua contando como quebrado no checker e deve bater 1:1 com o resto de PASSO 1.
 
@@ -99,8 +99,8 @@ python3 04-SYSTEM/scripts/check-links.py
 
 | Check | Condição de falha |
 |-------|-------------------|
-| **Agente fantasma** | Existe em `agents/active/`, não consta em `agent-contracts.json` (`AGENT_UNREGISTERED`) |
-| **Dead link** | Consta em `agent-contracts.json`, não existe em `agents/active/` (`AGENT_FILE_MISSING`); ou wikilink quebrado sem redirect nem suppression |
+| **Agente fantasma** | Existe em `agents/agents/`, não consta em `agent-contracts.json` (`AGENT_UNREGISTERED`) |
+| **Dead link** | Consta em `agent-contracts.json`, não existe em `agents/agents/` (`AGENT_FILE_MISSING`); ou wikilink quebrado sem redirect nem suppression |
 | **Skill não registrada** | Existe em `04-SYSTEM/automation/skills/`, não consta em `moc-skills.md` nem no registry |
 | **Skill usage orphan** | Registrada em `moc-skills.md` mas 0 referências em agentes/rotinas/wiki (ninguém invoca) |
 | **Trigger órfão** | Trigger em "Regras de Roteamento" aponta para agente inexistente |
@@ -135,14 +135,14 @@ AÇÃO SUGERIDA:
 
 ## Restrições
 - NUNCA modificar agent-registry.md / AGENTS.md automaticamente — apenas reportar
-- Agentes ativos ficam em `04-SYSTEM/automation/agents/agents/`; sistemas de chat ficam em `04-SYSTEM/automation/chat-systems/` e não entram neste roster
+- Agentes ativos ficam em `04-SYSTEM/automation/agents/agents/`; sistemas de chat ficam em `01-PROJECTS/chat-skills/` e não entram neste roster
 - Rodar depois de drift-review (drift-review audita docs vs código; check-resolvable audita resolver vs filesystem)
 
 ---
 
 ## Rename Guard (Quick-Check Mode)
 
-**Quando rodar:** Ao final de qualquer sessão que envolveu rename de arquivos/diretórios no vault. Não esperar o pipeline-diario ou a auditoria semanal — drift de wikilinks é mais barato de fixar na hora que dias depois.
+**Quando rodar:** Ao final de qualquer sessão que envolveu rename de arquivos/diretórios no vault. Não esperar o próximo pipeline-drain ou a auditoria semanal — drift de wikilinks é mais barato de fixar na hora que dias depois.
 
 ### Protocolo Quick-Check
 
@@ -187,6 +187,6 @@ grep -r "old-name" --include="*.md" . | grep "\[\["
 
 2. **Bare-name wikilinks resolvem no Obsidian:** Um wikilink `ai-agents` sem path resolve no Obsidian por fuzzy match de filename — mas um scanner que só conta path-style links (`file`) como inbound vai superestimar orphans. Para orphan scanning acurado, resolver bare names por filename lookup (single-match = inbound; multi-match = ambiguous = skip).
 
-3. **Skill usage orphan vs skill não registrada:** Uma skill pode estar registrada em AGENTS.md (passa no diff filesystem↔resolver) mas ainda assim ser órfã de uso — nenhum agente, rotina, ou wiki a referencia. Achado 2026-06-24: `adversarial-gate-v2` registrada em 0 locais canônicos, única menção em relatório gerado. **Fix:** após o diff PASSO 3, rodar um passo extra de usage audit — para cada skill, grep por referências (wikilink, backtick, skill:name, @trigger) em `agents/`, `04-SYSTEM/automation/workflows/`, `wiki/`, `AGENTS.md`. Skills com 0 refs = usage orphans. Falsos positivos comuns: skills de nome genérico (`brief`, `trace`, `probe`, `council`) — palavra aparece como substantivo comum, não como referência à skill. Para essas, confirmar com pattern estrutural: `...skill-name`, `skill:name`, `skills/<path>/name`.
+3. **Skill usage orphan vs skill não registrada:** skill registrada em `moc-skills.md` passa no diff filesystem↔resolver e ainda pode ser órfã de uso: nenhum agente, rotina ou página a cita. Depois do PASSO 3, busque cada skill (wikilink, `skill:name`, @trigger) em `04-SYSTEM/automation/agents/`, `04-SYSTEM/automation/workflows/`, `03-RESOURCES/` e `04-SYSTEM/AGENTS.md`. Nome genérico (`brief`, `trace`, `probe`, `council`) dá falso positivo como palavra comum: confirme por padrão estrutural (`...skill-name`, `skill:name`, `skills/<path>/name`).
 
-4. **Skill v1 vs v2 — versão não integrada:** Quando uma skill tem versões (v1, v2), a versão nova pode ser criada mas nunca integrada ao pipeline/rotina que a originou. Achado 2026-06-24: `adversarial-gate-v2` foi criada como evolução de v1 para batches de ingest >20, mas nunca foi referenciada na rotina `pipeline-semanal.md` nem no moc-skills. **Fix:** ao detectar skill com sufixo `-v2` (ou `-vN`), verificar se a versão anterior está ativa em rotinas/agentes. Se sim, confirmar que a nova versão também está integrada — ou flag como orphan de integração. **Resolved 2026-06-24:** `adversarial-gate-v2` integrada em `pipeline-semanal.md` v5.2 (F2.10 Batch Quality Gate), `AGENTS.md` v1.5, e `moc-skills.md`. v1 mantida para gate in-flight; v2 roda como gate pós-batch.
+4. **Skill v1 vs v2 não integrada:** ao achar skill com sufixo `-vN`, verifique se a versão anterior está ativa em rotinas ou agentes e se a nova também está; senão, reporte orphan de integração. Caso de origem (2026-06-24): `adversarial-gate-v2` nasceu sem nenhuma referência; hoje é reference de `adversarial-gate`.

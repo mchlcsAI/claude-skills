@@ -23,7 +23,6 @@ triggers:
     - "escrever artigo"
     - "flashcards"
     - "simulado"
-    - "concurso"
     - "revisão espaçada"
     - "ingerir PDF ou URL novo"
 consumes: [source_path]
@@ -41,14 +40,14 @@ references:
   - "SKILL-BASE"
   - "[content-synthesis](../content-synthesis/SKILL.md)"
   - "ingest-fiap-batch"
-  - "mestre"
+  - "PROJECT"
 verifier: ["python3 04-SYSTEM/scripts/study-digest-verify.py <STUDY.md> (exit 0)"]
 human_gate: false
 version: 1.0.0
 status: active
 created: 2026-10-11
-updated: 2026-11-10
-description: "Use when: condensar um documento longo já ingerido (ex.: 02-AREAS/fiap/fase-N/CONTENT.md) em material de estudo para um tempo curto, com ponteiro para a seção de origem. Roda sob demanda, no Code. Ingerir apostila vai para ingest-fiap-batch; resumir fontes ou diff vai para content-synthesis; explicar do zero vai para o Mestre no Claude Chat."
+updated: 2026-12-22
+description: "Use when: condensar documento longo já ingerido (ex.: 02-AREAS/fiap/fase-N/CONTENT.md ou aula longa em 02-AREAS/concurso/materias) em material de estudo para tempo curto, com ponteiro para a seção de origem. Sob demanda, no Code. Ingerir apostila é `ingest-fiap-batch`; resumir fontes é `content-synthesis`."
 reviewed: 2026-11-10
 reviewed-by: "claude-sonnet-5-5 (achados: shield claude-opus-5-5)"
 reviewed-scope: "2026-11-10 W7+W8: corpo completo lido pelo shield (opus, somente leitura); W6a/W7b: exposicao e taxa F4 no modo full; W8/W8b: full-N no scratchpad, Pegadinhas condicional e taxa F4 do full; checks frontmatter/lint/evals verdes; 187 linhas, 9 secoes"
@@ -118,7 +117,7 @@ que `30min`; rode só quando o usuário pedir `full`.
 1. Faixas: `python3 04-SYSTEM/scripts/study-digest-batches.py <source> --until '<REGEX>'`
    (`--until` deixa de fora a lista de questões e o gabarito; declare o corte em
    Ficou de fora).
-2. Uma execução no perfil `economy` (`model-routing.json`) por faixa (nunca haiku-4-5), em paralelo, lê a faixa inteira e grava
+2. Uma execução no perfil `economy` (`model-routing.json`) por faixa (`claude-haiku-5-5 · low`), em paralelo, lê a faixa inteira e grava
    pontos no formato de ponto em arquivo temporário de nome único por faixa
    (`batch-<N>.md` e `verify-<N>.md` em pasta própria `full-<N>/` no scratchpad da sessão, fora do vault; pasta
    compartilhada deixou execuções sobrescreverem umas às outras), um por linha, nas seções
@@ -176,8 +175,8 @@ Seções, nesta ordem:
 
 - Ingerir apostila nova: ingest-fiap-batch.
 - Resumo de fonte ou diff para outra pessoa: [content-synthesis](../content-synthesis/SKILL.md).
-- Explicar um conceito do zero a um aluno: Mestre, no Claude Chat.
-- Cartões de revisão espaçada e concurso: fora do escopo; esta skill não cria cartão.
+- Explicar um conceito do zero a um aluno: Project de Estudos, no Claude Chat.
+- Cartões de revisão espaçada, inclusive de concurso: fora do escopo; esta skill não cria cartão.
 
 ## Critério de sucesso
 

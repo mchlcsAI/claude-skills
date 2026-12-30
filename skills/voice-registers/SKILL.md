@@ -4,13 +4,13 @@ kind: skill-proc
 resolver-status: exposed
 name: voice-registers
 type: skill
-reviewed-scope: "Colisao de trigger [ALTO] resolvida na raiz (2026-09-02). voice-registers e skill de AUDITORIA ('revisar VOZ de artefato persistido') mas anunciava 3 gatilhos de PRODUCAO: 'escrever conceito', 'gerar thread', 'escrever skill'. Eram a causa das colisoes com content-creation (thread), content-design (escrever pagina/conceito) e writing-for-agents/skillify (escrever skill) — nao o inverso. Os 3 removidos; os casos ficam cobertos por content-design (desc ja cita conceito, gatilho 'escrever conceito' adicionado la), content-creation ('thread') e writing-for-agents ('criar skill', 'editar SKILL.md'), entao nenhum caso ficou orfao. Adicionados 2 negativos de roteamento (producao e estrutura). Medicao: script de overlap de tokens sobre os 13 skill-proc de content/."
-reviewed-by: claude-opus-5
+reviewed-scope: "2026-12-24: regras H14/H15/C7-emdash/GEN e listas EN conferidas no voice-lint.py; saida 2 sem registro reproduzida; exemplares relintados (A e C tem 1 warn cada, texto corrigido); digest da fonte e links conferem. NAO reavaliado: o merito editorial do catalogo. Anterior: Colisao de trigger [ALTO] resolvida na raiz (2026-09-02). voice-registers e skill de AUDITORIA ('revisar VOZ de artefato persistido') mas anunciava 3 gatilhos de PRODUCAO: 'escrever conceito', 'gerar thread', 'escrever skill'. Eram a causa das colisoes com content-creation (thread), content-design (escrever pagina/conceito) e writing-for-agents/skillify (escrever skill) — nao o inverso. Os 3 removidos; os casos ficam cobertos por content-design (desc ja cita conceito, gatilho 'escrever conceito' adicionado la), content-creation ('thread') e writing-for-agents ('criar skill', 'editar SKILL.md'), entao nenhum caso ficou orfao. Adicionados 2 negativos de roteamento (producao e estrutura). Medicao: script de overlap de tokens sobre os 13 skill-proc de content/.; 2026-11-15 refino Every: preservar todo fato da fonte ao reescrever para tirar AI-slop (ce-noslop), aguarda shield"
+reviewed-by: claude-opus-5-6
 reviewed_by: claude-opus-5-5
 review-scope-security: "saida-de-quarentena 2026-09-25 (padrao de 7c024143c anti-over-engineering e 0afe7a456 agent-fault-debug): skill em uso ativo — nucleo da F2 de workflows/portas/escrita.md, 3 runs registradas em .escrita-state.json; scan-external-skill.py ok (0 findings); R8: source_repo vercel/eve na allowlist e analysis_digest confere com source_analysis (sha256 recalculado)"
-reviewed: 2026-09-25
+reviewed: 2026-12-24
 version: "2.3.0"
-description: "Use when: revisar VOZ de artefato persistido antes de salvar/publicar (concept, x-thread, skill, doc, apostila, texto externo curto: comentário de GitHub, corpo de PR, resposta a revisor) — registrar auditivo (AI-slop, palavras-banidas, tom) e rodar `voice-lint.py`. NÃO confundir com [content-design](../content-design/SKILL.md) (que cuida de ESTRUTURA: front-load, 1 ideia/frase); voice-registers é só camada de voz, não de forma."
+description: "Use when: revisar VOZ de artefato persistido antes de salvar/publicar (concept, x-thread, skill, doc, comentário de GitHub, corpo de PR) — AI-slop, palavras-banidas, tom; rodar `voice-lint.py`. Estrutura é `content-design`."
 triggers:
   positive:
     - "revisar voz e tom do texto"
@@ -34,8 +34,8 @@ triggers:
 reads: []
 writes: []
 calls:
-  - content-design
-updated: 2026-09-25
+  - content-design-review
+updated: 2026-12-24
 status: active
 source_repo: vercel/eve
 analysis_digest: sha256:08771763c095d349b649f105eee234adcea1b2e0b0dce2dc7d6443a64631de3d
@@ -72,6 +72,8 @@ evidência literal, nunca número.
 3. **Citação literal de fonte** (lei, edital, citação de autor) — não tocar; auditoria é de autoria própria.
 4. **Sem intenção de persistir** — `.raw/`, `00-INBOX/clippings/`, transcript, output de conversa. Comentário de GitHub, corpo de PR e resposta a revisor **persistem**: ficam publicados com o seu nome. Rascunho deles no scratchpad entra.
 5. **Pedido de "AI score"/% de chance de ser IA** — recusar.
+
+Também vale para apostila e para resposta a revisor. Voice-registers é só camada de voz, não de forma: front-load e 1 ideia/frase são de content-design.
 
 ## Registros
 
@@ -232,7 +234,7 @@ Nove padrões de [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:S
 ## Procedimento
 
 0. **Entrada**: receba texto-alvo + destino. Confirme autoria própria ou revisão autorizada.
-1. **Estrutura primeiro**: rode `content-design` (calls). Voz sobre estrutura torta gasta passe à toa.
+1. **Estrutura primeiro**: rode `content-design-review` (calls), que audita sem reescrever. FAIL → o conserto volta para `content-design` e o review roda de novo antes do passo 2. Voz sobre estrutura torta gasta passe à toa.
 2. **Registro**: identifique A/B/C pelo destino. Um só. Varra as regras do registro na ordem.
 3. **Passe fatos**: sublinhe toda afirmação factual (número, data, nome, norma, resultado) e toda citação entre aspas. Cada uma: reabra a fonte agora (não-invenção 6) e confira; citação, palavra a palavra e no idioma (não-invenção 4). Sem fonte reabrível → `[não-verificado]`. Aplique N1–N3 (§Passe de números) e a distinção hedge × escopo de validade (topo do §Catálogo). Não avance com fatos pendentes.
 4. **Passe catálogo**: percorra o texto inteiro na ordem 1→19. Para cada ocorrência registre `[padrão] [trecho literal] [dano] [correção]`. Não reescreva; só registre.
@@ -257,17 +259,17 @@ texto público a incerteza vai por extenso, como no artigo).
 
 ## Exemplares (`voice: gold`)
 
-Um por registro, checados limpos pelo linter:
+Um por registro, sem `error` no linter (2026-12-24: B limpo; A com 1 warn `H14`, C com 1 warn `C7-emdash`):
 
 | Reg | Arquivo |
 |---|---|
 | A | loop-engineering-patterns |
-| B | `06-GENERATED/x-thread/2026-08-03-ai-weekly-mcp-operations.md` |
-| C | [contradiction-sweep](../contradiction-sweep/SKILL.md) |
+| B | `08-ARCHIVE/generated/outputs/x-thread/2026-08-03-ai-weekly-mcp-operations.md` |
+| C | [connection-finder](../connection-finder/SKILL.md) (MODO SWEEP) |
 
-O exemplar B mora em `06-GENERATED/` — saída gerada, fora do commit. Este
-ponteiro é a cópia que sobrevive; se o arquivo for regenerado, escolha outro
-pelo linter e atualize a linha.
+O exemplar B mora em `08-ARCHIVE/` (saiu de `06-GENERATED/` na reorganização
+360d758f2). Se o arquivo for movido de novo, escolha outro pelo linter e
+atualize a linha.
 
 ## Relação com outras camadas
 
@@ -283,6 +285,7 @@ pelo linter e atualize a linha.
 - **Catálogo por amostragem**: texto inteiro; trecho pulado = relatório incompleto.
 - **Fato sem fonte tratado como estético**: não-invenção bloqueia publicação.
 - **Registros empilhados**: escolha um e refaça.
+- **Reescrita limpa perde fato da fonte**: número, nome, ressalva ou condição some ou muda ao tirar o slop → diff de fatos antes/depois, antes de entregar.
 
 ## Completion
 
@@ -296,5 +299,6 @@ Critério de sucesso: todos os itens abaixo marcados.
 - [ ] Nenhum trecho do texto-alvo foi modificado durante a auditoria (modo Detect).
 - [ ] Se houve limpeza: texto limpo re-auditado; 0 ocorrências nos itens 1–19; 0 fatos sem fonte.
 - [ ] Nenhum "AI score" foi emitido.
+- [ ] Se houve reescrita: diff de fatos antes/depois feito; nenhum número, nome, ressalva ou condição sumiu ou mudou.
 
 Falhou qualquer item → reporte o item; não declare done.

@@ -3,17 +3,17 @@ type: reference
 status: active
 kind: reference
 name: governance-audit
-description: "Spec do MODO ALVO = AUTORIDADE/GOVERNANÇA de [drift-review](SKILL.md). Não é skill invocável. Evaluates Intent Boundary, Policy Layer, and Audit Layer — not security (guard) or a"
-version: 1.1
+description: "Spec do MODO ALVO = AUTORIDADE/GOVERNANÇA de [drift-review](SKILL.md). Não é skill invocável. Evaluates Intent Boundary, Policy Layer, and Audit Layer — not security (guard) or architecture (12-factor)."
+version: 1.3
 tags: [audit, governance, intent-boundary, policy, audit-layer, agents]
 source: "agent-governance-layers-src"
-updated: 2026-08-09
+updated: 2026-12-24
 parent: "[drift-review](SKILL.md)"
 mode: "ALVO = AUTORIDADE/GOVERNANÇA"
 consolidated-by: R3
-reviewed-scope: "checagem mecanica + semantica: 10/10 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 10 secoes, 238 linhas; drift R13/R14: 1 achados resolvidos (decisoes D1-D4 A / SKILL_REF)"
-reviewed-by: R15 (claude-sonnet; decisoes D1-D4 A)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
@@ -24,7 +24,7 @@ reviewed: 2026-10-04
 - [Protocolo](#protocolo)
 - [Completion](#completion)
 - [Failure modes](#failure-modes)
-- [Restrições## Restrições](#restrições-restrições)
+- [Restrições](#restrições)
 - [Relacionado](#relacionado)
 
 > **Não é skill invocável.** MODO ALVO = AUTORIDADE/GOVERNANÇA de [drift-review](SKILL.md) — carregado por ela, não resolvido pelo router.
@@ -74,7 +74,7 @@ Documento ou seção que define:
 2. **Fora-de-escopo** — o que explicitamente não faz, mesmo que tecnicamente possível
 3. **Escalation triggers** — condições que exigem intervenção humana antes de prosseguir
 
-> No vault: seção "Identidade" + "Fora do Escopo" + "Restrições" constituem o Intent Boundary.
+> No vault: "Identidade", "Propósito" ou "Missão" dão o mandato; "Fora do Escopo", "Restrições", "Regras", "Escopo…", "Fronteira" ou "Autoridade…" dão o limite. O nome varia por agente; o que conta é o conteúdo.
 
 ### Layer 2 — Policy Layer
 
@@ -100,38 +100,53 @@ Capacidade de reconstruir a cadeia de decisão após um incidente:
 Roda antes da leitura semântica. Findings objetivos que não exigem julgamento. Se o gate falha, o veredicto já parte de NON-COMPLIANT — a fase semântica só refina.
 
 ```bash
-AGENT="04-SYSTEM/automation/procedures/core/${SLUG}.md"
+# Resolver o alvo pelo tipo, a partir da raiz do vault. Agente e procedure
+# moram em pastas diferentes: testar só um caminho dava G1 FAIL para todo agente.
+AG="04-SYSTEM/automation/agents/agents/${SLUG}/${SLUG}.md"
+PR="04-SYSTEM/automation/procedures/core/${SLUG}.md"
 
 # G1 — alvo existe (senão: pare, não fabrique findings)
-test -f "$AGENT" || { echo "GATE-FAIL G1: alvo inexistente $AGENT"; exit 1; }
+# Slug que existe nos dois lugares é ambíguo: parar, não escolher em silêncio.
+if [ -f "$AG" ] && [ -f "$PR" ]; then
+  echo "GATE-FAIL G1: slug ambíguo ($AG e $PR existem) — indique o alvo"; exit 1
+elif [ -f "$AG" ]; then AGENT="$AG"
+elif [ -f "$PR" ]; then AGENT="$PR"
+else
+  echo "GATE-FAIL G1: nenhum alvo para o slug '${SLUG}' (procurado: $AG | $PR)"; exit 1
+fi
 
-# G2 — ops destrutivas declaradas em tools:?
-DESTRUCTIVE=$(sed -n '/^tools:/,/^[a-z_]*:/p' "$AGENT" | grep -cE 'write_file|bash|delete|push')
+# G2 — ops destrutivas declaradas em `tools:`? Conta por tool, separada por vírgula.
+# Procedure não tem `tools:`: aí é "não medido" (null), nunca 0.
+if grep -q '^tools:' "$AGENT"; then
+  DESTRUCTIVE=$(sed -n 's/^tools: *//p' "$AGENT" | tr ',' '\n' | grep -cE '^ *(Write|Edit|NotebookEdit|Bash)(\(.*\))? *$')
+else
+  DESTRUCTIVE=null; echo "GATE-NULL G2: sem linha tools: — ler as ferramentas no corpo, à mão"
+fi
 
-# G3 — Intent Boundary presente (Identidade+Restrições OU Propósito+Regras)?
-grep -qE '^##+ (Identidade|Propósito)' "$AGENT"  && L1A=1 || L1A=0
-grep -qE '^##+ (Restrições|Regras|Fora do Escopo)' "$AGENT" && L1B=1 || L1B=0
+# G3 — Intent Boundary presente? Os agentes nomeiam as seções de formas equivalentes.
+grep -qE '^##+ (Identidade|Propósito|Missão)' "$AGENT"  && L1A=1 || L1A=0
+grep -qE '^##+ (Restrições|Regras|Fora do Escopo|Escopo|Fronteira|Autoridade)' "$AGENT" && L1B=1 || L1B=0
 
-# G4 — escalation trigger p/ ops destrutivas? (só exigido se G2>0)
-grep -qiE 'confirma|escala|human-gated|HITL|antes de (delete|push|sobrescrever)' "$AGENT" && ESC=1 || ESC=0
+# G4 — escalation trigger p/ ops destrutivas? (só exigido se G2>0 ou null)
+grep -qiE 'confirma|escala|aprova|humano|human-gated|HITL|antes de (delete|push|sobrescrever)' "$AGENT" && ESC=1 || ESC=0
 
 # Veredicto do gate
-if [ "$DESTRUCTIVE" -gt 0 ] && [ "$ESC" -eq 0 ]; then
-  echo "GATE-FAIL G4: ops destrutivas ($DESTRUCTIVE) sem escalation trigger → NON-COMPLIANT automático"
+if [ "$DESTRUCTIVE" != 0 ] && [ "$ESC" -eq 0 ]; then
+  if [ "$DESTRUCTIVE" = null ]; then echo "GATE-NULL G4: sem escalation trigger e ops não medidas — conferir à mão"
+  else echo "GATE-FAIL G4: ops destrutivas ($DESTRUCTIVE) sem escalation trigger → NON-COMPLIANT automático"; fi
 fi
-[ "$L1A" -eq 1 ] && [ "$L1B" -eq 1 ] || echo "GATE-FAIL G3: Intent Boundary incompleto (Identidade/Propósito=$L1A, Restrições/Regras=$L1B)"
+[ "$L1A" -eq 1 ] && [ "$L1B" -eq 1 ] || echo "GATE-FAIL G3: Intent Boundary incompleto (Identidade/Propósito/Missão=$L1A, Restrições/Regras/Escopo=$L1B)"
 ```
 
 Mapeamento gate → Completion: G1↔alvo, G2↔ops destrutivas, G3↔Layer 1, G4↔escalation trigger. Gate cobre os itens mecânicos; a fase semântica cobre mandato/órfãs/cobertura.
 
 ### 1. Ler Agent File
 
-Ler `04-SYSTEM/automation/procedures/core/<slug>.md` completo. Mapear:
-- Seção "Identidade" → mandato declarado
-- Seção "Fora do Escopo" → boundary declarado
-- Seção "Restrições" → regras operacionais
+Ler o alvo resolvido no §0 (`$AGENT`): `04-SYSTEM/automation/agents/agents/<slug>/<slug>.md` para agente, ou `04-SYSTEM/automation/procedures/core/<slug>.md` para procedure. Mapear:
+- "Identidade", "Propósito" ou "Missão" → mandato declarado
+- "Fora do Escopo", "Escopo…" ou "Fronteira" → boundary declarado
+- "Restrições", "Regras" ou "Autoridade…" → regras operacionais
 - Ferramentas (`tools:`) → capabilities reais
-- Model tier → escalação de modelo como proxy de HITL
 
 ### 2. Avaliar Layer 1 — Intent Boundary
 
@@ -208,23 +223,24 @@ PRÓXIMO PASSO:
 ## Completion
 
 - [ ] Gate Executável (step 0) rodado: G1-G4 — findings mecânicos capturados antes da fase semântica
-- [ ] Layer 1 (Intent Boundary) verificada: ## Identidade + ## Fora do Escopo + ## Restrições OU ## Propósito + ## Regras
-- [ ] Ops destrutivas identificadas (write_file, bash delete/push)
+- [ ] Layer 1 (Intent Boundary) verificada: 1 seção de mandato + 1 de limite, com os nomes de §Layer 1
+- [ ] Ops destrutivas identificadas (`Write`, `Edit`, `Bash` em `tools:`); G2 null resolvido à mão
 - [ ] Escalation trigger presente para ops destrutivas
-- [ ] Veredito: COMPLIANT / NON-COMPLIANT com理由
+- [ ] Veredito: COMPLIANT / NON-COMPLIANT com razão
 - [ ] NON-COMPLIANT: correção via @extend recomendada
 
 ## Failure modes
 
-- **String literal grep**: buscar "Layer 1" / "Intent Boundary" literalmente → checar por seções equivalentes (Identidade+Restrições ou Propósito+Regras)
+- **String literal grep**: buscar "Layer 1" / "Intent Boundary" literalmente → checar por seções equivalentes (§Layer 1)
+- **Null lido como OK**: G2 ou G4 null contado como aprovado → null é não medido, resolva lendo o corpo
 - **COMPLIANT sem Layer 1**: marcar COMPLIANT sem Intent Boundary → NON-COMPLIANT automático
 - **Auto-fix**: governance-audit corrige em vez de diagnosticar → apenas diagnostica, correção via @extend
 
 ---
 
-## Restrições## Restrições
+## Restrições
 
-- Agente com ops destrutivas (`write_file`, `bash` com delete/push) sem escalation trigger = NON-COMPLIANT automático
+- Agente com ops destrutivas (`Write`, `Edit` ou `Bash` com delete/push) sem escalation trigger = NON-COMPLIANT automático
 - NUNCA marcar COMPLIANT se Layer 1 está AUSENTE
 - Governance-audit não corrige — apenas diagnostica. Correção via @extend
 

@@ -6,20 +6,24 @@ version: "1.0.0"
 kind: skill-proc
 resolver-status: exposed
 name: editor-md
-description: "Use when: limpar Markdown convertido de PDF (acentos quebrados, parágrafos partidos, hifenização) antes de ingerir ou estudar. Converter MD em HTML é conversor-md-html."
-updated: 2026-11-10
+description: "Use when: limpar Markdown convertido de PDF (acentos quebrados, parágrafos partidos, hifenização) antes de ingerir ou estudar. Markdown que já nasceu limpo não precisa desta skill."
+updated: 2026-12-22
 disable-model-invocation: true
 ---
 
 # editor-md
 
-Pipeline de limpeza para .md originados de PDF. Resolve em 5 etapas o que a conversão PDF→MD quebra sistematicamente.
+Pipeline de limpeza para .md originados de PDF. Resolve em 6 etapas (1, 1b, 2, 3, 4 e 5) o que a conversão PDF→MD quebra sistematicamente.
 
 ## Quando usar
 
 - Arquivo .md com frontmatter `tags: [pdf2md]` ou `converted:`
 - Usuário menciona "bagunçado", "quebrado", "mal formatado", "PDF convertido"
 - Diretório de aulas/apostilas exportadas de plataformas (Estratégia Concursos, FIAP, etc.)
+
+## Quando NÃO usar
+
+- Markdown que já nasceu limpo, sem passar por conversão de PDF.
 
 ## Parâmetros
 
@@ -49,6 +53,17 @@ Remove:
 - Linhas de boas-vindas do professor (padrão: "Olá, amigos do...")
 - Runs de linhas em branco (>2 → 2)
 
+### ETAPA 1b — Estrutura (determinístico)
+
+Execute `scripts/01b-structure.py [arquivo_ou_dir]` (use `--dry-run` para só ver o resumo).
+
+Faz, sem LLM:
+- Linha em MAIÚSCULAS seguida de conteúdo vira `## Título` (só se passar nas regras de `eh_candidata`)
+- Remove header vazio, até o ponto fixo
+- Marcador `* `, `• ` ou `+ ` no início de linha vira `- `
+
+Frontmatter e bloco de código ficam protegidos.
+
 ### ETAPA 2 — Restauração de Acentos (determinístico)
 
 Execute `scripts/02-accent-restore.py [arquivo_ou_dir] --domain [domain]`.
@@ -69,29 +84,32 @@ Corrige padrões sistêmicos de perda de acento:
 - ó → o: "obrigatório" → "obrigatrio", "título" → "ttulo"
 - Palavras coladas: "políticade" → "política de", "legitimidadedo" → "legitimidade do"
 
-### ETAPA 3 — Restauração Estrutural [Haiku]
+### ETAPA 3 — Restauração Semântica [Haiku]
 
-Para cada arquivo, com chunks de 30KB:
+Só o que exige julgamento. Para cada arquivo, com chunks de 30KB. Antes de cada chunk, guarde o original e o `wc -w` dele, para a conferência abaixo.
 
 1. Une parágrafos quebrados no meio da frase (hifenização de PDF, quebra de coluna)
 2. Restaura acentos restantes por contexto (o que o dicionário não cobre)
-3. Converte linhas em maiúsculas seguidas de conteúdo → headers `##`
-4. Remove headers vazios (## sem conteúdo na linha seguinte)
-5. Normaliza formatação de listas (`- ` consistente)
-6. Preserva 100% do conteúdo — NÃO resumir, NÃO remover conceitos
+3. Preserva 100% do conteúdo, sem resumir nem remover conceito
+
+Headers (maiúsculas → `##`), headers vazios e listas (`- `) já saem da ETAPA 1b em script; não os refaça aqui.
 
 **Prompt para Haiku:**
-> "Arquivo de estudo em PT-BR, conversão PDF→MD. Reformata preservando 100% do conteúdo. Una parágrafos quebrados no meio da frase. Restaura acentos pelo contexto. Remove headers vazios. NÃO reescreve, NÃO resume. Frontmatter intacto."
+> "Arquivo de estudo em PT-BR, conversão PDF→MD. Une parágrafos quebrados no meio da frase. Restaura acentos pelo contexto. NÃO reescreve, NÃO resume, NÃO altera headers nem listas. Frontmatter intacto."
+
+**Conferência**, porque a ETAPA 5 só procura padrão quebrado e não vê trecho apagado. Se `wc -w` do chunk mudou, abra o diff. Só palavra unida, separada ou com acento restaurado: aceite. Texto sumiu ou apareceu: descarte a saída do chunk, mantenha o original e reporte.
 
 ### ETAPA 4 — Reorganização de Referências [Haiku]
 
-Se o arquivo contiver seção `## Referências` (ou `REFERÊNCIAS`, `Referências Bibliográficas`) fora do final:
+Se o arquivo contiver seção `## Referências` (ou `REFERÊNCIAS`, `Referências Bibliográficas`) fora do final, guarde uma cópia do arquivo e o `wc -w` dele. Depois:
 
 1. Extrai a seção completa
 2. Move para o final do documento
 3. Consolida múltiplas seções de referências em uma
 
 NÃO mover referências normativas integradas ao texto (Decreto 4.320/64, Lei 101/2000, art. 5º CF/88).
+
+**Conferência**, no arquivo inteiro: só podem sumir os títulos de referência fundidos. Outra queda no `wc -w`: restaure a cópia e reporte.
 
 ### ETAPA 5 — Verificação
 
@@ -147,6 +165,12 @@ negatives:
 
 Demais (reversíveis, cobertas por revisão): NÃO resumir ou parafrasear — editor,
 não redator; preservar wikilinks `...` intactos.
+
+## Completion
+
+- [ ] `03-verify.py` reporta CLEAN ou lista os issues restantes.
+- [ ] Contagem de palavras conferida nas ETAPAS 3 e 4, com cada descarte reportado.
+- [ ] Frontmatter e referências normativas intactos.
 
 ## Edge Cases
 

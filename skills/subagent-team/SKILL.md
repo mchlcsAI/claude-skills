@@ -3,7 +3,7 @@ origin: native
 kind: skill-proc
 resolver-status: exposed
 skill: subagent-team
-version: 1.2
+version: 1.6
 author: Nexus Agent System
 
 id: "subagent-team"
@@ -11,8 +11,8 @@ name: "subagent-team"
 title: "Skill: Subagent Team"
 type: "skill"
 created: "2026-06-19"
-status: "active"
-updated: 2026-09-25
+status: active
+updated: 2026-12-25
 tags: ["orchestration", "parallel", "team", "researcher", "editor", "pm", "analyst"]
 owner: "nexus"
 description: "Use when: @team <task> · trabalho paralelo em mais de dois domínios independentes. Parallel orchestration card; decompose multi-domain work, brief specialists, consolidate outputs, and audit completion. MODO BRIEF: destilar a sessão em campos de TaskPacket antes de delegar."
@@ -37,16 +37,20 @@ references: []
 verifier: ["Require bounded parallel delegation, one writer per file, completion auditing, and resolution of blocking critic findings."]
 human_gate: true
 consolidated-by: R3 (absorveu sdd como modos)
-reviewed-scope: "checagem mecanica + semantica: 8/8 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 13 secoes, 255 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
-
 
 # Skill: Subagent Team
 
 ## Propósito
 Orquestrar um time de sub-agentes especializados para tarefas que requerem múltiplas perspectivas simultâneas — substituindo workflows seriais por execução paralela coordenada.
+
+**Mecanismo:** a ferramenta nativa `Agent` do Claude Code. Cada chamada lança um sub-agente
+com `subagent_type` (um dos 6 agentes reais do vault), `description` curta, `prompt` completo
+e, opcionalmente, `model` e `run_in_background`. Sub-agentes independentes saem como várias
+chamadas `Agent` **numa mesma mensagem**, para rodarem em paralelo.
 
 ---
 
@@ -62,14 +66,32 @@ NÃO ative para: tarefas sequenciais estritas; operações que precisam de outpu
 
 ## Catálogo de Sub-Agentes Disponíveis
 
-| Sub-Agente | Especialidade | Quando Convocar |
-|-----------|--------------|----------------|
-| **Researcher** (+ web search MCP) | Coleta e síntese de dados, fact-checking | Sempre que houver questões factuais abertas |
-| **Editor** | Refinamento de texto, clareza, consistência | Output textual que vai para usuário final |
-| **PM (Product Manager)** | Priorização, user stories, OKRs | Decisões de produto/feature |
-| **Analyst** | Dados, métricas, padrões quantitativos | Qualquer análise com números |
-| **Critic** | Revisão adversarial, red-team | Antes de decisões críticas irreversíveis |
-| **Ops** | Tarefas operacionais, scripts, automação | Execução mecânica de procedimentos |
+O vault tem exatamente **6 agentes reais** (expostos em `~/.claude/agents/`). Eles são os
+únicos valores válidos de `subagent_type`:
+
+| `subagent_type` | Papel | Escrita | Quando convocar |
+|-----------------|-------|---------|-----------------|
+| `nexus` | Orquestrador. Único que dispara os writers do pipeline | Sim (writers) | Quem coordena esta skill; nunca é sub-agente de outro sub-agente |
+| `scout` | Pesquisa: coleta e síntese de fontes, fact-check | Não (retorna texto) | Questões factuais abertas |
+| `forge` | Implementação: código e scripts em escopo fechado | Só código no escopo briefado | Execução mecânica de procedimento; refatoração pontual |
+| `shield` | Revisão crítica e segurança (opus, read-only) | Não | Antes de decisão crítica irreversível; red-team |
+| `hill` | Endurecimento de agente existente via hill-climb (read-only) | Não | Agente que falha casos de avaliação |
+| `finder` | Localização mecânica de arquivo, símbolo ou padrão (read-only) | Não | Contagem, grep, "onde está X" |
+
+### Papéis genéricos sem agente real
+
+Papéis que aparecem como título de tarefa mas **não existem como agente** no vault. Não invente
+agente novo: briefe a tarefa como `forge` (se o trabalho for mecânico e de escopo fechado) ou
+`scout` (se for pesquisa ou análise). A decisão continua com o Nexus ou com o humano.
+
+| Papel genérico | Mapeamento |
+|----------------|------------|
+| Researcher | `scout` |
+| Editor | sem agente real → brief como tarefa de `forge` (ajuste textual mecânico em arquivo listado) |
+| PM (Product Manager) | sem agente real → brief como tarefa de `scout` (levantar critérios e opções); priorizar é decisão do Nexus/humano |
+| Analyst | sem agente real → brief como tarefa de `scout` (análise quantitativa); contagem mecânica vai para `finder` |
+| Critic | `shield` |
+| Ops | `forge` (execução de script); localização vai para `finder` |
 
 ## Perfil de modelo
 
@@ -79,107 +101,129 @@ decomposição cascateia para todos os sub-agentes convocados
 custo-efetivo; model-catalog
 §Perfis).
 
-> **Modelo por papel não vive aqui.** A tabela acima mapeia papel → especialidade
+> **Modelo por papel não vive aqui.** A tabela acima mapeia papel → `subagent_type`
 > → gatilho, que é conteúdo próprio desta skill. Modelo e effort de cada
-> sub-agente resolvem na policy (§Régua rápida), não numa coluna local.
+> sub-agente vêm do frontmatter do próprio agente (ex.: `forge` é executor com effort
+> low; `shield` é opus com effort high) e da policy (§Régua rápida), não de uma coluna local.
+> Passe `model` na chamada só para sobrepor conscientemente.
 >
 > **Padrão commander-and-hands** (formalizado em fable-5-subagent-setup-parallel-agents): modelo caro planeja e revisa, baratos executam. → model-routing · subagent-spawning
 
 ---
 
+## Contrato de escrita (quem grava o quê)
+
+**Sub-agente retorna; o orquestrador materializa.** Esta é a regra que organiza todo o protocolo:
+
+- Só o `nexus` dispara os writers do pipeline: `pipeline-f1-run.py`, `f1-merge.py`,
+  `f2-materialize.py` e `pipeline-receipts.py seal`. Nenhum outro agente os dispara.
+- Sub-agente **nunca** escreve estado do pipeline, `.raw/.manifest.json`, receipts ou source
+  pages. Ele devolve proposta em JSON ou texto no retorno da chamada `Agent`.
+- `forge` pode escrever código, mas só nos arquivos do escopo que o Nexus briefou. Cada arquivo
+  tem um único escritor (single-threaded writes).
+- Sub-agente não roda `git commit` nem `git push`. Quem commita é o orquestrador, depois de revisar.
+
+O orquestrador valida cada retorno antes de gravar, grava pelo caminho único (writer do
+pipeline; `forge` para arquivo de sistema), e só então confirma no filesystem que o efeito aconteceu. Retorno de sub-agente é claim, não prova.
+
+---
+
 ## Protocolo de Execução
 
-### PASSO 1 — Decomposição *(Nexus/Sonnet)*
+### PASSO 1 — Decomposição *(Nexus)*
 Quebre a tarefa em sub-tarefas independentes:
 - Identifique: quais sub-tarefas NÃO dependem umas das outras (paralelizáveis)
 - Identifique: dependências sequenciais obrigatórias
-- Atribua: cada sub-tarefa ao sub-agente mais adequado
+- Atribua: cada sub-tarefa ao `subagent_type` mais adequado (tabela acima)
+- Tarefa já fatiada em tickets ou tasks com bloqueios: trate como grafo, não como lista. A **fronteira** é o conjunto sem bloqueador aberto; lance a fronteira inteira em paralelo (PASSO 3) e recalcule a cada retorno. Cada sub-agente começa com contexto novo e recebe ponteiros para spec, ticket e commit em vez do conteúdo colado; as skills seguem injetadas (PASSO 2). Fonte: `implement-spec` de mattpocock/skills (MIT).
 
 Exemplo de decomposição para "análise competitiva de produto X":
 ```
-PARALELO:
-  Researcher → coleta dados de mercado, reviews, pricing
-  Analyst → busca métricas de crescimento e benchmarks
-  PM → define critérios de avaliação e framework de análise
-SEQUENCIAL (após paralelos):
-  Editor → consolida em documento coeso
-  Critic → revisão adversarial do documento final
+PARALELO (uma mensagem, três chamadas Agent):
+  scout  → coleta dados de mercado, reviews, pricing
+  scout  → levanta métricas de crescimento e benchmarks (brief de análise, sem agente Analyst)
+  scout  → levanta critérios de avaliação e framework de análise (brief de PM)
+SEQUENCIAL (após os paralelos):
+  Nexus  → consolida em documento coeso (retorno dos três, sem nova chamada)
+  shield → revisão adversarial do documento final
 ```
 
 ### PASSO 2 — Briefing dos Sub-Agentes *(Nexus)*
 
 **Antes de montar o prompt:** se a sessão tiver >10 mensagens de contexto, rodar o §MODO BRIEF abaixo para cada sub-agente antes de continuar.
 
-Para cada sub-agente, forneça na ordem:
+Para cada sub-agente, monte o `prompt` nesta ordem:
 ```
 [1] Brief da sessão (campos de TaskPacket do MODO BRIEF: evidence, negatives, scope)
 [2] Skills injetadas (conteúdo completo das skills relevantes para este agente)
     → consultar tabela de roteamento do Nexus: nexus
 [3] Prompt do sub-agente:
-    Você é o <Nome> do time Nexus.
     Tarefa: <sub-tarefa específica>
     Input disponível: <o que você tem acesso>
     Output esperado: <formato e conteúdo exato>
     Prazo de contexto: <tokens budget — mantenha conciso>
-    Modelo de entrega: escreva em <arquivo>.md ao concluir
+    Entrega: retorne a proposta no texto da resposta (JSON ou markdown). Não escreva
+    arquivos de estado, manifest, receipts ou source pages; o orquestrador grava.
 ```
 
 **Regra:** nunca entregar apenas o prompt sem brief + skills. Sub-agente sem contexto re-deriva premissas resolvidas e pode contradizer decisões da sessão.
 
 ### PASSO 3 — Execução Paralela *(múltiplos sub-agentes)*
-- Dispatcher os sub-agentes paralelizáveis simultaneamente
-- Cada sub-agente escreve seu output em arquivo dedicado: `team/<agente>-output.md`
-- Não espere por todos para iniciar os sequenciais — inicie assim que dependências forem satisfeitas
+- Lance os sub-agentes paralelizáveis **na mesma mensagem**, com uma chamada `Agent` por sub-agente:
+  ```
+  Agent(subagent_type="scout",  description="coleta pricing",  prompt="<brief + tarefa + formato de retorno>")
+  Agent(subagent_type="finder", description="localiza refs",   prompt="<brief + tarefa + formato de retorno>")
+  ```
+  Chamadas em mensagens separadas viram serial. Só a mesma mensagem paraleliza.
+- Trabalho longo: `run_in_background: true` (notificação ao fim; sem polling). Inicie sequenciais assim que suas dependências voltarem.
+- Retornos ficam no contexto do Nexus; só são gravados em `team/` se o Nexus decidir persistir.
 
-**Dimensionamento de lote** (quando o trabalho for processamento de arquivos).
-Limites validados em 2026-06-28 sobre 441 arquivos: ≤45 arquivos/subagente
-completa (~310s); 60–80 é borderline (~540s); 87+ estoura o timeout de 600s.
+**Lote** (processamento de arquivos): lote limitado e **re-contar o que sobrou após cada retorno**; retorno "completo" não é prova. Calibração e timeout em [reference](reference.md).
 
-1. **Cap duro: 50 arquivos por dispatch.**
-2. **Chunk de 8–10 arquivos** por chamada dentro do subagente — 15–20 desacelera cada chamada.
-3. **>150 arquivos: dividir em waves** — disparar wave 1, **re-contar o que sobrou**, disparar wave 2.
-4. **Sempre re-contar após o dispatch** (`grep -rL`). Subagente pode terminar tudo e estourar o timeout antes de reportar: silêncio não é falha, e relatório não é evidência.
-5. **Recuperação de timeout:** varrer os gaps programaticamente e re-disparar em lotes ≤30.
-
-### PASSO 4 — Consolidação *(Editor/Haiku)*
-- Leia todos os `team/*-output.md`
+### PASSO 4 — Consolidação *(Nexus)*
+- Leia todos os retornos
 - Elimine redundâncias, resolva contradições (marque divergências com `[CONFLITO]`)
-- Produza `team/consolidated.md` mantendo atribuição de cada contribuição <!-- drift:ok: saída criada em runtime -->
+- Produza o consolidado mantendo atribuição de cada contribuição. Se for persistido, o Nexus
+  grava `team/consolidated.md` <!-- drift:ok: saída criada em runtime -->
+- Refinamento textual mecânico pode ir para `forge` com escopo fechado; a consolidação em si é do Nexus
 
-### PASSO 5 — Revisão Adversarial (se crítico) *(Critic/Opus)*
-Instrução para o Critic:
+### PASSO 5 — Revisão Adversarial (se crítico) *(shield)*
+Brief para o `shield` (chamada `Agent(subagent_type="shield", ...)`):
 ```
-Leia consolidated.md com olhar de red-team.
+Leia o consolidado com olhar de red-team.
 Questione:
 - Pressupostos não declarados
 - Conclusões que não seguem dos dados
 - Riscos não endereçados
 - Vieses de confirmação
-NÃO seja construtivo — seja cético. Seu papel é encontrar o que está errado.
-Output: lista de findings com severidade (BLOQUEANTE | IMPORTANTE | MENOR)
+Seja cético: procure o que está errado, sem sugerir melhorias.
+Output: lista de findings com severidade (BLOQUEANTE | IMPORTANTE | MENOR), cada um com o trecho e o motivo
 ```
 
-Se findings BLOQUEANTES: retorne ao agente responsável para revisão.
+Confira cada finding BLOQUEANTE na fonte antes de agir. Confirmado: retorne ao agente
+responsável para revisão. Refutado: registre a evidência que o derruba e mostre finding e
+refutação ao usuário na entrega, porque quem escreveu o consolidado não encerra sozinho
+crítica contra ele.
 
 ---
 
 ## Artefatos de Saída
-- `team/<agente>-output.md` — saídas individuais
-- `team/consolidated.md` — versão integrada <!-- drift:ok: saída criada em runtime -->
-- `team/critic-review.md` — se revisão adversarial foi executada <!-- drift:ok: saída criada em runtime -->
-
----
+Retornos (texto da `Agent`); `team/consolidated.md` e `team/critic-review.md` gravados pelo Nexus <!-- drift:ok: saída criada em runtime -->
 
 ## Pitfalls
 
-Falhas e correções de batches de subagentes (timeout, self-report vs filesystem, manifest concorrente, batch sizing, git autonomy): consultar `[reference](reference.md)` quando um batch falhar — não fazem parte do protocolo normal.
+Falhas e correções de batches de subagentes (timeout, self-report vs filesystem, links, batch sizing, git autonomy, paralelo em worktree): consultar `[reference](reference.md)` quando um batch falhar — não fazem parte do protocolo normal.
+
 ---
 
 ## Completion
 
 - [ ] Sub-agentes convocados conforme necessidade (não todos para tarefa simples)
+- [ ] `subagent_type` é um dos 6 agentes reais; papéis genéricos foram briefados como `forge` ou `scout`
+- [ ] Independentes lançados na mesma mensagem; dependentes esperaram o retorno
 - [ ] Brief injetado em cada sub-agente (decisões + skills + tarefa)
-- [ ] Critic findings BLOQUEANTES tratados (não ignorados)
+- [ ] Nenhum sub-agente escreveu estado, manifest, receipts ou source pages; retornos foram materializados pelo Nexus
+- [ ] Findings BLOQUEANTES do `shield` corrigidos, ou refutados com evidência e mostrados ao usuário
 - [ ] Single-threaded writes: 1 agente escreve por arquivo
 - [ ] Max spawn depth: 2 (parent → subagent → 1 nível)
 - [ ] Se sub-agente exceder 2× tempo: cancelado e atribuído ao próximo
@@ -189,21 +233,19 @@ Falhas e correções de batches de subagentes (timeout, self-report vs filesyste
 - **Over-spawn**: convocar todos sub-agentes para tarefa que 1 resolve → desperdício
 - **Ignore blocking findings**: Critic flaga BLOQUEANTE e parent ignora → findings existem para isso
 - **Concurrent writes**: 2+ agentes escrevem mesmo arquivo → single-threaded writes obrigatório
+- **Writer por sub-agente**: sub-agente grava manifest, receipt ou source page → viola o contrato de escrita; o Nexus recusa o efeito e re-briefa como proposta
+- **Chamadas em mensagens separadas**: tarefas independentes lançadas uma por vez → perde o paralelismo; juntar na mesma mensagem
 - **Deep spawn**: subagent spawna subagent que spawna subagent → max depth 2, retorna ao parent
 
 ---
 
 ## Restrições
-- NUNCA convoque todos os sub-agentes para tarefas que um único agente resolve
-- NUNCA use Opus para Researcher, Editor, ou Ops — desperdício claro
-- NUNCA ignore findings BLOQUEANTES do Critic — eles existem para isso
-- Se um sub-agente exceder 2× o tempo estimado: cancele e atribua ao próximo mais capaz
-- **Max spawn depth: 2** (parent → subagent → 1 nível mais). Se subagent precisa de modelo mais capaz → retorna ao parent com contexto, não escala sozinho
-- **Single-threaded writes:** apenas 1 agente escreve por arquivo. Outros contribuem inteligência (review, análise), não ações de escrita concorrentes
+- Reserve `shield` para revisão. Pesquisa, execução e localização são de `scout`, `forge` e `finder`; pôr o revisor nelas gasta opus sem ganho.
+- Se um sub-agente exceder 2× o tempo estimado: cancele e atribua ao próximo mais capaz.
+- **Max spawn depth: 2** (parent → subagent → 1 nível mais). Subagent que precisa de modelo mais capaz retorna ao parent com contexto, porque a decisão de custo é do parent.
 
 
 ## MODO BRIEF — destilar a sessão em TaskPacket
-
 Absorvido de [context-handoff](context-handoff.md)
 (adr-nx-019). O brief deixa de ser formato próprio: emite campos do TaskPacket,
 que é o contrato canônico de briefing
@@ -216,9 +258,9 @@ sobre `.raw`); delegação de 1 passo sem histórico; handoff entre sessões (us
 handoff-file).
 
 1. **Filtrar pelo destino.** O agente que recebe define o que é relevante:
-   guard → escopo e restrições; hill → comportamento observado e versão do agente;
-   verify → spec e critérios de aceite; extend → o que entra e o que não muda;
-   review → o que mudou e o que preservar.
+   scout → questão e fontes já vistas; forge → escopo e restrições; shield → decisão e riscos
+   já aceitos; hill → comportamento observado e versão do agente; finder → o padrão e o
+   escopo de busca.
 2. **Varrer a sessão e mapear para o TaskPacket:**
 
 | Da sessão | Campo do TaskPacket |

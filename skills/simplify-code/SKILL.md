@@ -7,7 +7,7 @@ kind: skill-proc
 resolver-status: exposed
 name: simplify-code
 description: "Use when: unidade de trabalho de código fechou (antes de review, commit ou handoff) e o diff tem 10 ou mais linhas substantivas; refino em 3 eixos com verificação de comportamento. Rubrica 5E com veredito SHIP/REFACTOR é code-optimize; revisão de diff é code-review."
-updated: 2026-11-10
+updated: 2026-12-22
 disable-model-invocation: true
 ---
 
@@ -38,7 +38,7 @@ Se cair em gate → não rodar, dizer por quê em 1 linha.
    - **Efficiency** — trabalho redundante, N+1, alocação desnecessária, hot-path
    Cada um retorna: findings ranqueados (critical/warning/nit) + fix concreto.
 
-3. **Aplicar fixes** dos critical + warning. Nits só se baratos.
+3. **Confirmar e aplicar.** Confira cada finding no código antes de mexer: reviewer com contexto isolado erra sobre uso fora do diff. Aplique os critical + warning confirmados; nits só se baratos. O que não se sustenta vai para "Não aplicado", com o motivo.
 
 4. **Verificar preservação de comportamento** (obrigatório, por construção):
    - typecheck passa
@@ -65,17 +65,13 @@ Se cair em gate → não rodar, dizer por quê em 1 linha.
 
 ## Modo report (diagnóstico sem aplicar)
 
-Invocação `simplify-code --report` (ou chamada por outra skill pedindo diagnóstico): rodar **só passos 1-2** (delimitar diff + 3 reviewers paralelos). NÃO aplicar fixes (pula 3-4), NÃO rodar verify. Retorna findings ranqueados (critical/warning/nit) por eixo, cada um com fix **proposto** — quem chamou decide aplicar. Usado por `pipeline-ads` etapa 3 (review report-only, apply fica na etapa 4).
+Invocação `simplify-code --report` (ou chamada por outra skill pedindo diagnóstico): rodar **só passos 1-2** (delimitar diff + 3 reviewers paralelos). NÃO aplicar fixes (pula 3-4), NÃO rodar verify. Retorna findings ranqueados (critical/warning/nit) por eixo, cada um com fix **proposto** — quem chamou decide aplicar.
 
 ## Constraints
 
-- NÃO rodar a cada edit — só em boundary (unidade fechada).
-- NÃO refatorar fora do diff recente. Escopo = mudança, não repo.
-- NÃO enfraquecer testes ou tipos pra passar verify. Preservação de comportamento é invariante.
-- NÃO remover safety checks, validações, ou tratamento de erro em nome de "simplicidade".
-- NÃO rodar se cair em hard-gate. Reportar o gate.
-- Verify SEMPRE antes de declarar pronto (Karpathy #4). Sem verify = incompleto.
-- Verify-proof cita saída real do comando (verifier-setup: artefato de prova > afirmação). "Passou ✅" sem output rodado é alegação, não verificação.
+- Escopo = o diff recente. Melhoria fora dele vai para "Não aplicado", sem executar.
+- Preservação de comportamento é invariante: testes, tipos, safety checks, validações e tratamento de erro mantêm a força que tinham.
+- Verify-proof cita saída real do comando (verifier-setup: artefato de prova > afirmação). Sem verify = incompleto; "Passou ✅" sem output rodado é alegação.
 - Modo default: **oferecer antes** de rodar. Auto-run só se usuário pedir explícito.
 
 ## Anti-racionalização (não pular verify por desculpa)
@@ -91,7 +87,6 @@ Invocação `simplify-code --report` (ou chamada por outra skill pedindo diagnó
 
 - **Sem suite de testes:** rodar typecheck+lint; avisar que cobertura comportamental é parcial.
 - **Diff enorme (>30 arquivos):** subir piso, focar nos arquivos com mais lógica nova, avisar escopo reduzido.
-- **Projeto FIAP/Java:** encaixa como etapa do `pipeline-ads` (refatoração cirúrgica). Pode ser chamada standalone ou dentro do pipeline.
 
 ## Linhagem
 

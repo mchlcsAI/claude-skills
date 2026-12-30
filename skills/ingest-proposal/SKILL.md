@@ -35,10 +35,10 @@ source_agent: ingest-agent
 status: active
 created: 2026-08-20
 description: "Use when: gerar proposta F2 (body, claims, provenance) para itens aprovados — proposta JSON; decisão é F1, escrita é do Nexus."
-updated: 2026-10-24
+updated: 2026-12-22
 reviewed: 2026-10-24
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
-reviewed-scope: "Reescrita como ponteiro em 2026-10-24: o procedimento antigo mandava o agente criar source pages, atualizar manifest e mover approved; o F2 real e pipeline-f2-run.py, onde o modelo devolve so title, body_markdown e claims e o codigo decide path, hash e destino. Conferido contra o script: constantes de modelo/effort/teto, headings obrigatorios, 3-10 claims com epistemic obs|interp|hyp, quote literal em obs, path_gate/ROUTE_DIRS, limites de leitura 8000/12000, lote deterministico, uso de PIPELINE_LOCK_ID. NAO conferido: F2.5 Concept Absorption, F2.9/F2.10/F2.11 e a execucao de f2-materialize.py (seguem nas references, nao reauditadas)."
+reviewed-scope: "Reescrita como ponteiro em 2026-10-24: o procedimento antigo mandava o agente criar source pages, atualizar manifest e mover approved; o F2 real e pipeline-f2-run.py, onde o modelo devolve so title, body_markdown e claims e o codigo decide path, hash e destino. Conferido contra o script: constantes de modelo/effort/teto, headings obrigatorios, 3-10 claims com epistemic obs|interp|hyp, quote literal em obs, path_gate/ROUTE_DIRS, limites de leitura 8000/12000 e 64000 para transcricao (cobertura-transcricao), lote deterministico, uso de PIPELINE_LOCK_ID. NAO conferido: F2.5 Concept Absorption, F2.9/F2.10/F2.11 e a execucao de f2-materialize.py (seguem nas references, nao reauditadas)."
 ---
 
 # ingest-proposal — F2 (proposta de página)
@@ -69,14 +69,16 @@ Esta skill nunca escreve em `03-RESOURCES/`, `04-SYSTEM/`, manifest ou `hot.md` 
 ## Como roda
 
 ```bash
-python3 04-SYSTEM/scripts/pipeline-f2-run.py <slice> [--wave w1] [--skip-build] [--materialize] [--dry-run]
+python3 04-SYSTEM/scripts/pipeline-f2-run.py <slice> [--wave w1] [--skip-build] [--dry-run]
 ```
+
+A flag `--materialize` existe no script, mas é só do Nexus: materializar está em `forbidden_effects` desta skill.
 
 - Exige `PIPELINE_LOCK_ID` igual ao lock real (`pipeline-lock.py`). Packets vêm de `f2-build-packets.py`.
 - Itens individuais vão pelo lote determinístico (`deterministic-batch`, sem modelo); só cluster passa por `claude -p`.
 - Modelo e effort: `F2_MODEL`/`F2_EFFORT` no script, que tem de bater com o perfil `untrusted-ingest` de `model-routing.json`
   (o `test-pipeline-f2-run.py` confere). Tetos: `SHARD_BUDGET_USD`/`FIRE_BUDGET_USD`, marcados `[hyp]` até o primeiro fire real.
-- Leitura por item: 8000 chars, 12000 para `fiap`/`fgv`/`course-material`.
+- Leitura por item: 8000 chars, 12000 para `fiap`/`fgv`/`course-material`, 64000 para transcrição (`transcriber:`/`video_id:` no frontmatter, flag `F2_TRANSCRIPT`).
 - Destino só dentro de `ROUTE_DIRS` (`path_gate`); cluster vem do F1 (modelo), então não é confiável.
 - rc 0 = todos válidos; rc 2 = parcial (válidos selados); rc 1 = nada válido.
 
@@ -99,5 +101,5 @@ golden examples.
 
 - Condensar a página artificialmente (perde informação).
 - `obs` sem `quote` literal.
-- Wikilink sem conferir o filesystem real.
+- Wikilink para página que não consta no packet: o modelo roda sem ferramentas, então quem confere o filesystem é o driver.
 - Reintroduzir `score:` ou notas A/B: a decisão da F1 é binária.

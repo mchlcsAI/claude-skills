@@ -3,8 +3,8 @@ origin: native
 kind: skill-proc
 resolver-status: exposed
 skill: domain-modeling
-version: 1.0
-trigger: "/domain-modeling · @domain · 'fixar glossário' · 'registrar ADR' · 'ubiquitous language'"
+version: 1.1
+trigger: "/domain-modeling · @domain · 'fixar glossário' · 'ubiquitous language'"
 source: mattpocock/skills (domain-modeling)
 
 id: "domain-modeling"
@@ -12,16 +12,16 @@ name: "domain-modeling"
 title: "Skill: Domain Modeling"
 type: "skill"
 created: "2026-07-02"
-status: "active"
-updated: "2026-07-29"
+status: active
+updated: 2026-12-22
 tags: ["domain", "ubiquitous-language", "glossary", "adr", "context-md", "ddd"]
 owner: "nexus"
-description: "Use when: corrigir terminologia · resolver linguagem/terms de domínio ambígua · modelar conceitos antes do código. NÃO é destino primário de decisões arquiteturais — isso é core/decisions."
+description: "Use when: corrigir terminologia · resolver linguagem/terms de domínio ambígua · modelar conceitos antes do código. NÃO é destino primário de decisões arquiteturais — isso é `decisions`."
 invocation: "both"
 triggers:
   positive:
     - "fix domain terminology"
-    - "record a justified architectural decision"
+    - "offer an ADR when a settled term decision is hard to reverse"
     - "resolve fuzzy domain language"
     - "write or edit a GLOSSARY.md directly"
   negative:
@@ -38,9 +38,9 @@ tools: []
 references: []
 verifier: ["Require each fuzzy term to resolve to one canonical term and each ADR to satisfy its three-criteria gate."]
 human_gate: false
-reviewed-scope: "checagem mecanica + semantica: 4/4 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 8 secoes, 160 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 
 
@@ -57,18 +57,18 @@ Construir e afiar **ativamente** o modelo de domínio enquanto se desenha. Disci
 - **Registrar decisão arquitetural (ADR/ledger)** → `meta/decisions` — modelar termos não publica decisão; este não é o destino primário.
 - **Vocabulário já estável no GLOSSARY.md** — remodelar sem mudança de requisito é dívida.
 - **Projeto sem lógica de domínio** (CRUD puro, scripts) — modelar CRUD é cerimônia.
-- **Sessão de implementação direta** — modelar antes de entender o problema real; não durante.
+- **Sessão de implementação direta** — modele antes de implementar, não durante.
 - **Protótipo throwaway** — sem persistência do domínio, modelagem não paga.
 
-Disambiguation: `domain-modeling` afia o modelo de domínio (ubiquitous language); `codebase-design` desenha interfaces; `ubiquitous-language` extrai glossário DDD — modeling é o processo, glossary é o artefato.
+Disambiguation: `domain-modeling` afia o modelo de domínio (ubiquitous language); `codebase-design` desenha interfaces. Modeling é o processo; o `GLOSSARY.md` é o artefato.
 
 
 ## Condições de Ativação
 Ative quando:
 - Fixar terminologia de domínio / ubiquitous language
-- Registrar decisão arquitetural (ADR)
+- Termo resolvido traz decisão difícil de reverter: oferecer ADR (o registro é de `decisions`)
 - Grilling/design revela termo fuzzy ou decisão que precisa persistir
-- Outra skill (`grill-me`, `codebase-design`, `to-spec`) precisa manter o modelo
+- Outra skill (`grill-me`, `codebase-design`, `spec-lifecycle`) precisa manter o modelo
 
 NÃO ative para: só consumir vocabulário existente (hábito de 1 linha); implementação; edição mecânica.
 
@@ -123,13 +123,22 @@ Termo resolvido → atualize `GLOSSARY.md` ali mesmo. Não batche — capture na
 
 > **`GLOSSARY.md` é glossário e NADA MAIS.** Totalmente livre de detalhe de implementação. Não é spec, não é scratch pad, não é repositório de decisão de implementação.
 
+Formato da entrada: o que a coisa **é**, em 1-2 frases, e os sinônimos rejeitados.
+```
+**Order** — pedido confirmado pelo Customer, com itens e preço travados.
+_Avoid_: purchase, cart (cart é pré-confirmação)
+```
+
+### Podar tanto quanto cresce
+Glossário incha (upstream relata arquivos de 500-3.000 linhas). Termo que ninguém usa, conceito genérico de programação ou resposta registrada "por garantia" sai. Entrada escrita pelo agente sem revisão humana vira verdade confiante para a próxima sessão: marque `[não-revisado]` até o usuário confirmar.
+
 ### Oferecer ADR com parcimônia
 Só ofereça ADR quando os **três** forem verdade:
 1. **Difícil de reverter** — mudar de ideia depois custa caro
 2. **Surpreendente sem contexto** — leitor futuro vai perguntar "por que fizeram assim?"
 3. **Resultado de trade-off real** — havia alternativas genuínas e escolheu uma por razões específicas
 
-Falta qualquer um dos três → pule o ADR.
+Falta qualquer um dos três → pule o ADR e diga qual critério falhou ("reversível em 1 commit: sem ADR").
 
 Formato ADR (via `/decisions`):
 ```
@@ -153,6 +162,7 @@ Formato ADR (via `/decisions`):
 - **Batch de termos**: acumular termos p/ escrever depois → capturar inline, evaporam
 - **ADR barato**: registrar decisão trivial/reversível → gasta 3-critérios
 - **Termo fuzzy aceito**: "account" não desafiado → propor canônico na hora
+- **Glossário só cresce**: nenhuma entrada removida em sessões seguidas → podar
 
 ---
 

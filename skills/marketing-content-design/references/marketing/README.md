@@ -8,14 +8,14 @@ status: active
 tags: [agents, marketing, claude, orchestration]
 name: marketing-system-readme
 type: doc
-reviewed-scope: "checagem mecanica + semantica: 0/0 wikilinks resolvem; 3/3 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=doc, 6 secoes, 111 linhas; itens do pacote R16 resolvidos (13=C, 14=C, 15=C; letras = recomendacao do pacote, bloco vazio)"
-reviewed-by: R17 (claude-sonnet; pacote R16)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só. Em aberto: a delegação do Signal ainda declara model sonnet."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 
 # Marketing System
 
-Sistema de 3 agentes para **execução e distribuição** de conteúdo de marketing pessoal para Michel Csasznik.
+Sistema de 3 agentes para **execução e distribuição** de conteúdo de marketing pessoal do dono da marca.
 Complementa os agentes de estratégia existentes (`marca-pessoal`, `estrategista-de-conteudo`, `designer-sites`) — não os substitui.
 
 ## Arquitetura
@@ -25,9 +25,9 @@ specs de modo, lidas pelo agente que as absorveu, não invocáveis.
 
 ```
 signal (orchestrator)
-├── anchor → marca + SOCIAL + YOUTUBE          → claude-opus-5-5 · medium
+├── anchor → marca + SOCIAL + YOUTUBE          → claude-opus-5-6 · medium
 │            lê vox (SOCIAL), frame (YOUTUBE)
-└── prism  → foto/vídeo + IMAGEM-IA + SITE + DOCUMENTO → claude-opus-5-5 · medium
+└── prism  → foto/vídeo + IMAGEM-IA + SITE + DOCUMENTO → claude-opus-5-6 · medium
              lê lens (IMAGEM-IA), canvas (SITE), folio (DOCUMENTO)
 ```
 
@@ -40,9 +40,9 @@ chama canvas de agente.
 
 | Agente | Modelo            | Função                                      |
 |--------|-------------------|---------------------------------------------|
-| Signal | claude-opus-5-5 · medium | Orquestração e roteamento — delega, não produz |
-| Anchor | claude-opus-5-5 · medium | Marca, posicionamento, estratégia, calendário + posts/threads + YouTube |
-| Prism  | claude-opus-5-5 · medium | Lightroom exact values, DJI shot lists, prompts DALL-E 3, site e documento HTML |
+| Signal | claude-opus-5-6 · medium | Orquestração e roteamento — delega, não produz |
+| Anchor | claude-opus-5-6 · medium | Marca, posicionamento, estratégia, calendário + posts/threads + YouTube |
+| Prism  | claude-opus-5-6 · medium | Lightroom exact values, DJI shot lists, prompts DALL-E 3, site e documento HTML |
 
 A tabela reflete o frontmatter, que é o que roda. Signal em opus·medium não é <!-- drift:ok: descreve o desenho de marketing de 2026-08-17, agentes ausentes em disco; decisão humana R16 -->
 anomalia: `model-routing` §Padrão custo-efetivo prescreve premium para quem
@@ -92,7 +92,7 @@ Ou invoque agentes diretamente se souber o modo:
 1. Signal é obrigatório para campanhas multi-agente (Anchor + Prism)
 2. Nenhum agente inventa estratégia — executam briefing ou chamam agentes de estratégia externos
 3. ~~`progress.md` atualizado ao final de cada campanha~~ — arquivado em 2026-10-11, ver `08-ARCHIVE/system/2026-10-11--marketing-docs/`
-4. Contexto Michel (tech/AI, ADS/FIAP, marca solo) baked-in em todos os agentes — nunca pedir novamente
+4. Contexto da marca (tech/AI, solo) baked-in em todos os agentes — nunca pedir novamente
 5. Promover ou rebaixar agente é mudar `kind`/`type` no frontmatter **e** esta
    página. `kind: reference` com `name:` continua sendo spec: `name` não promove
    nada, e ler só esse campo foi o que fez a última auditoria contar 4 agentes.

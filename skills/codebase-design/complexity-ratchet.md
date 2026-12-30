@@ -4,16 +4,16 @@ status: active
 kind: reference
 name: complexity-ratchet
 description: "Spec do MODO RATCHET DE COMPLEXIDADE de [codebase-design](SKILL.md). Não é skill invocável. Garantir que cada sessão de coding com agente adicione testes, documentação de decisões, e resultados de avaliação — criando um ratchet que só permite movimento para frente na qualidade."
-version: 1.1
+version: 1.3
 author: Nexus Agent System
 tags: [tests, coverage, behavioral-contract, institutional-memory, ratchet, structural-review, simplify-code]
-updated: 2026-09-24
+updated: 2026-12-24
 parent: "[codebase-design](SKILL.md)"
 mode: "RATCHET DE COMPLEXIDADE"
 consolidated-by: R3
-reviewed-scope: "checagem mecanica + semantica: 7/7 wikilinks resolvem; 2/2 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 11 secoes, 187 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
@@ -63,13 +63,13 @@ Resolucao canonica em model-routing.
 ```bash
 coverage run -m pytest && coverage report --fail-under=90
 ```
-- Se coverage ≥90%: salte para PASSO 4 (apenas behavioral contracts)
+- Se coverage ≥90%: pule o PASSO 2 e siga do PASSO 3 (behavioral contracts)
 - Se coverage <90%: identifique os módulos abaixo do threshold
 
 ### PASSO 2 — Gerar Testes Faltantes
 Para cada módulo com coverage <90%:
 - Leia o código do módulo + a instrução do agente relacionado (corpo de
-  `agents/active/<slug>.md`)
+  `04-SYSTEM/automation/agents/agents/<slug>/<slug>.md`)
 - Gere testes que cubram:
   - Happy path (já existe na maioria dos casos — verifique antes de duplicar)
   - Edge cases: inputs nulos, strings vazias, números negativos, listas vazias
@@ -120,7 +120,7 @@ Use apenas quando o output afeta: autenticação, dados financeiros, PII, segura
 
 Após documentar decisões (PASSO 4) e antes da verificação final (PASSO 6):
 
-1. Carregar `simplify-code` — **skill arquivada** em `08-ARCHIVE/system/agents/skills-dup-2026-07/simplify-code/SKILL.md`, sem substituto vivo. Sem ela, aplicar os 3 eixos abaixo manualmente sobre o diff da sessão atual
+1. Ler [simplify-code](../simplify-code/SKILL.md) e seguir só o §Modo report sobre o diff da sessão atual: quem decide o que aplicar são os itens 3 e 4 daqui. Ela é manual (`disable-model-invocation`), então carregue o arquivo em vez de invocar pela tool Skill
 2. 3 reviewers paralelos complementam o ratchet:
    - **Code Reuse** — código novo duplica utilitários existentes? (fere economicidade)
    - **Code Quality** — parameter sprawl, leaky abstractions, AI-generated slop patterns
@@ -142,6 +142,12 @@ coverage run -m pytest && coverage report --fail-under=90
 - Se ≥90%: aprove e atualize `COVERAGE.md` com o novo baseline
 
 ---
+
+## Limites e exceções
+
+- Cada limite vem com o comando que o mede ao lado do número: `coverage report --fail-under=90` (PASSO 1 e PASSO 6).
+- Exceção ao limite registra dono e data de expiração em `docs/decisions/<feature>.md`. Exceção vencida falha o gate, sem prorrogação silenciosa.
+- O número só se move para apertar. Afrouxar exige decisão registrada, nunca edição do comando ou do número.
 
 ## Artefatos de Saída
 - Testes novos/atualizados em `tests/`
@@ -184,4 +190,4 @@ Após cada execução:
 - NUNCA remova um teste existente para subir a coverage (isso é fraude no ratchet)
 - NUNCA marque como PASS um teste que passa por razão errada (falso positivo)
 - NUNCA use Opus para geração de testes simples — só para cross-model eval crítico
-- A regra "90% coverage, every PR, no exceptions" é inegociável
+- A regra "90% coverage, every PR" não se afrouxa; a única saída é exceção com dono e expiração (§Limites e exceções)

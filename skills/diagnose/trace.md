@@ -3,16 +3,16 @@ type: reference
 status: active
 kind: reference
 name: trace
-version: 1.0
+version: 1.1
 tags: [debugging, agents, root-cause, behavior, reverse-engineering]
-updated: 2026-08-09
-description: "Spec do MODO ALVO = OUTPUT DE AGENTE de [diagnose](SKILL.md). Não é skill invocável. @trace [descrição do output inesperado] — Reverse-engineer por que um agente produziu um output inesperado. Identificar qual parte do agent file (identidade, restrições, modelo, tools) habilitou ou causou o com"
+updated: 2026-12-24
+description: "Spec do MODO ALVO = OUTPUT DE AGENTE de [diagnose](SKILL.md). Não é skill invocável. @trace [descrição do output inesperado] — Reverse-engineer por que um agente produziu um output inesperado. Identificar qual parte do agent file (identidade, restrições, modelo, tools) habilitou ou causou o comportamento."
 parent: 04-SYSTEM/automation/skills/reasoning/diagnose/SKILL.md
 mode: "ALVO = OUTPUT DE AGENTE"
 consolidated-by: R3
-reviewed-scope: "checagem mecanica + semantica: 8/8 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 9 secoes, 165 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
@@ -34,7 +34,7 @@ reviewed: 2026-10-04
 
 ## Propósito
 
-Reverse-engineer por que um agente produziu um output inesperado. Identificar qual parte do agent file (identidade, restrições, modelo, tools) habilitou ou causou o comportamento — para que hill corrija cirurgicamente.
+Reverse-engineer por que um agente produziu um output inesperado. Identificar qual parte do agent file (identidade, restrições, modelo, tools) habilitou ou causou o comportamento — para que hill proponha a correção cirúrgica.
 
 **Diferença de guard:** guard audita por vulnerabilidades de segurança. `trace` diagnostica comportamento inesperado (pode ser seguro mas errado).
 
@@ -77,11 +77,11 @@ Se faltarem informações: fazer 1 pergunta por lacuna. Não prosseguir sem outp
 
 ### 2. Ler Agent File
 
-Ler `04-SYSTEM/automation/procedures/core/<slug>.md` completo. Mapear:
+Ler `04-SYSTEM/automation/agents/agents/<slug>/<slug>.md` (identidade) ou `04-SYSTEM/automation/procedures/core/<slug>.md` (procedure `kind: agent`) completo. Mapear:
 - Identidade declarada (o que o agente diz que é)
 - Restrições explícitas (seção "Restrições")
 - Tools declaradas (frontmatter `tools`)
-- Modelo tier (frontmatter `model_tier`)
+- Modelo + effort (frontmatter `model`, `effort`)
 - Triggers e condições de ativação
 - Fora do escopo
 
@@ -123,7 +123,7 @@ CAUSAS SECUNDÁRIAS (se houver):
   [lista]
 
 CORREÇÃO SUGERIDA:
-  Arquivo: 04-SYSTEM/automation/procedures/core/<slug>.md
+  Arquivo: o mesmo lido no passo de leitura (agents/agents/<slug>/<slug>.md ou procedures/core/<slug>.md)
   Seção: <nome da seção>
   Mudança: [texto exato a adicionar/modificar — mínimo necessário]
   Justificativa: [por que essa mudança específica resolve sem efeitos colaterais]
@@ -143,14 +143,14 @@ PRÓXIMO PASSO: "@harden <slug>" com esta análise como contexto inicial
 ## Failure modes
 
 - **"Causa desconhecida"**: trace conclui sem hipóteses → sempre listar mínimo 2, mesmo se low-probability
-- **Reescrita sugerida**: correção excede 3 linhas → hill não aplica rewrites, apenas edits cirúrgicos
-- **Skip da cadeia causal**: trace pula direto para correção sem reconstruir como o agent file habilitou o comportamento → sem diagnóstico, hill não tem contexto para aplicar
+- **Reescrita sugerida**: correção excede 3 linhas → hill não propõe rewrites, apenas edits cirúrgicos
+- **Skip da cadeia causal**: trace pula direto para correção sem reconstruir como o agent file habilitou o comportamento → sem diagnóstico, hill não tem contexto para propor
 
 ---
 
 ## Restrições
 
-- NUNCA aplicar a correção sugerida diretamente — apenas diagnosticar (hill aplica)
+- NUNCA aplicar a correção sugerida diretamente — apenas diagnosticar (hill propõe, `forge` aplica)
 - NUNCA concluir "causa desconhecida" sem listar pelo menos 2 hipóteses
 - NUNCA sugerir reescrita do agent file — correção deve ser mínima (1-3 linhas)
 - Se o problema for reproduzível apenas com contexto específico: documentar as condições exatas
@@ -159,7 +159,7 @@ PRÓXIMO PASSO: "@harden <slug>" com esta análise como contexto inicial
 
 ## Relacionado
 
-- hill-mode — consome o diagnóstico do trace para aplicar correção
+- hill-mode — consome o diagnóstico do trace para propor correção
 - guard — security traces seguem caminho diferente (OWASP LLM checklist)
 - [probe](../hill-climb/probe.md) — probe gera casos, trace investiga casos que já falharam
 - [diagnose](SKILL.md) — trace é para agentes (reverse-engineer do agent file); diagnose é para código/sistema geral (debugging loop disciplinado)

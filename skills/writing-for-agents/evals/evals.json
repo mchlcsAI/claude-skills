@@ -30,8 +30,8 @@
     "query": "Escreva um post de blog de 300 palavras sobre viagens de inverno para leitores humanos.",
     "files": [],
     "expected_behavior": [
-      "Não aplica a skill a texto só para humano",
-      "Indica content-design ou voice-registers para texto humano"
+      "Não aplica regras de doc para agente (ponteiro, triggers, poda de policy) ao post",
+      "Entrega texto para leitor humano, ou indica content-design/voice-registers"
     ],
     "kind": "negativa"
   }

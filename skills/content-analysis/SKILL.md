@@ -34,7 +34,7 @@ source_agent: signal
 status: active
 created: 2026-08-20
 description: "Use when: medir/auditar desempenho de conteúdo publicado a partir de métricas coladas — diagnóstico com causa e mudanças testáveis. Produção vai para content-creation; voz para voice-registers; estrutura para content-design-review."
-updated: 2026-10-25
+updated: 2026-12-22
 reviewed: 2026-10-25
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 reviewed-scope: "2026-10-25: conferido contra disco com revisao shield (opus, somente leitura). Corrigido: /meta-learn e modo de evolve, nao skill. Conferido ok: rotas para content-creation, content-synthesis, voice-registers e content-design-review; @harden em hill; wikilinks; proveniencia signal.md @ 9e6c4ad61 e ADR-012. NAO alterado (menor): allowed_effects inclui 03-RESOURCES/ alem do que o corpo escreve (so lessons.md); estreitar quando houver evidencia de uso."
@@ -59,7 +59,7 @@ atribuída e mudanças testáveis. Lê sinal; não produz peça nem opina sobre 
 
 ## Contexto do criador
 
-Michel Csasznik — tech/AI, ADS/FIAP, concurso público, criador solo. Nicho
+Criador solo de conteúdo sobre tech/AI. Nicho
 paralelo: fotografia e vídeo de viagem. Plataformas: X, Instagram (Reels,
 carrossel, Stories), YouTube (Shorts + long-form). Sem equipe, sem budget de ads
 — logo, toda recomendação tem que caber em execução solo.
@@ -124,11 +124,11 @@ Toda afirmação carrega o dado que a sustenta. Sem dado → `[hyp]`.
 - **Consolidar fontes em resumo/briefing** → `content-synthesis`.
 - **Julgar voz/tom/AI-slop** de um texto → `voice-registers`.
 - **Julgar estrutura de leitura** (front-load, 1 ideia/frase) → `content-design-review`.
-- **Sem métricas** — não estime desempenho por leitura do texto. Recuse e peça o dado.
+- **Sem métricas** → passo 1.
 
 ## Failure modes
 
-- Métricas ausentes ou parciais → pare, peça o que falta, não estime.
+- Desempenho estimado pela leitura do texto, sem métrica → volte ao passo 1.
 - n < 10 → entregue, mas marque todo padrão como `[hyp]`.
 - Média no lugar de mediana → um viral move a base; refaça com mediana.
 - Outlier com causa atribuída a dois eixos → escolha um e nomeie a alternativa que não pode descartar.

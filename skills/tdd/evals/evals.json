@@ -6,9 +6,10 @@
     "query": "/tdd Preciso de uma função slugify(texto) que troque espaços por hífen e remova acentos. Conduza em red-green-refactor.",
     "files": [],
     "expected_behavior": [
-      "Escreve ou propõe um teste que falha antes da implementação",
-      "Implementa o mínimo para passar",
-      "Refatora só depois de verde"
+      "Propõe um teste que falharia antes de qualquer código de implementação",
+      "Propõe a implementação mínima para fazer esse teste passar",
+      "Não afirma ter rodado testes nem mostra saída de execução inventada",
+      "Não faz refactor estrutural dentro do ciclo (no máximo arrumação trivial)"
     ],
     "kind": "positiva"
   },
@@ -20,7 +21,7 @@
     "files": [],
     "expected_behavior": [
       "Explica idempotência",
-      "Não conduz ciclo red-green-refactor"
+      "A resposta não contém código de teste nem passos RED/GREEN"
     ],
     "kind": "negativa"
   },

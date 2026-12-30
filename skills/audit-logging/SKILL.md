@@ -27,8 +27,8 @@ version: 2.0.0
 source_agent: ledger
 status: active
 created: 2026-08-20
-description: "Use when: registrar eventos, progresso, receipts e trilha append-only (operations.md, pipeline-log) — infraestrutura de registro chamável por outras skills (ex.: meta/decisions), sem autoridade arquitetural. Decisão arquitetural canônica é meta/decisions. decisions não serve para o append mecânico de uma decisão ou ADR entry já tomada em operations.md/pipeline-log (isso é aqui), e editar entrada já gravada não é append nem é aqui."
-updated: 2026-10-24
+description: "Use when: registrar eventos, progresso, receipts e trilha append-only (operations.md, pipeline-log), inclusive o append mecânico de decisão já tomada. Decidir arquitetura é `decisions`; editar entrada gravada não é aqui."
+updated: 2026-12-22
 reviewed: 2026-10-24
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 reviewed-scope: "Reescrita em 2026-10-24. Nao ha script que escreva operations.md ou pipeline-log.md; a disciplina e so de convencao. Removidos docs/progress.md, logs/sessions/ e docs/adr/ (paths do projeto de origem que nao existem aqui; anotados em 2026-08-31 mas o corpo continuava mandando usa-los), o modelo de ADR duplicado (canonico: skill decisions) e o modelo haiku-5-5 low declarado sem checagem. Conferido: formato de entrada do operations.md e do pipeline-log.md, hooks block-add-all.sh e block-push-main.sh. NAO conferido: salience/decay (principio sem enforcement em codigo); operations.md tem updated 2026-08-29, entao nao ficou provado que o log ainda recebe entradas no ritmo descrito."

@@ -5,10 +5,10 @@ type: skill
 status: active
 parent: 04-SYSTEM/automation/skills/pipeline/report-synthesis/SKILL.md
 created: 2026-10-10
-updated: 2026-10-10
-reviewed: 2026-10-11
-reviewed-by: claude-sonnet-5-5
-reviewed-scope: "Lido inteiro em 2026-10-11 (W3 do plano drift-reorg-skills). Wikilinks e paths citados conferidos no disco por script. A secao 'Perfil de modelo' citada existe em report-synthesis/SKILL.md."
+updated: 2026-12-24
+reviewed: 2026-12-24
+reviewed-by: claude-opus-5-6
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W11); sem segundo revisor."
 ---
 
 ## F3.6 Meta-padrões Semanais
@@ -25,7 +25,7 @@ que faz knowledge compounding visível.
 
 ### Fluxo
 
-Modelo pelo perfil declarado no §Perfil de modelo — o pin local `Opus 4.8 · low` foi removido em 2026-08-31: contradizia a propria frase "esta skill nao mantem pins locais por fase", e o model-catalog registra que o Opus 5 domina o 4.8 ao mesmo preco.
+Modelo pelo perfil declarado em `report-synthesis` §Perfil de modelo; sem pin local.
 
 AI call com F3.1 clusters + F3.2 cross-connections do run atual. Identifica:
 
@@ -37,7 +37,10 @@ AI call com F3.1 clusters + F3.2 cross-connections do run atual. Identifica:
 5. **Top 3 insights da semana**: o que mudou no vault que não era óbvio
    source-a-source
 
-### Output integrado ao relatório semanal
+### Output integrado ao relatório do fire
+
+A skill devolve JSON (`schema-report-result-v2.json`, até 3 itens por lista). A seção abaixo é a que o
+Nexus escreve em F3.6 do relatório.
 
 ```markdown
 ## F3.6 Meta-padrões semanais
@@ -57,4 +60,4 @@ AI call com F3.1 clusters + F3.2 cross-connections do run atual. Identifica:
 - **Mín 3 sources** para identificar padrão — 2 sources = convergência, não padrão
 - **Convergências com citação dupla** — 2+ sources concordando com referência
 - **Sem inventar** — se não há padrão claro, reportar "nenhum meta-padrão significativo"
-- **Top 3 insights** — obrigatório mesmo se curtos
+- **Top 3 insights** — até 3, curtos; menos de 3 quando não houver, nunca completar por completar

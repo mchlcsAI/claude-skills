@@ -4,256 +4,138 @@ status: active
 kind: reference
 name: subagent-team-pitfalls
 parent: 04-SYSTEM/automation/skills/orchestration/subagent-team/SKILL.md
-updated: 2026-08-08
-reviewed-scope: "checagem mecanica + semantica: 0/0 wikilinks resolvem; 2/2 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 2 secoes, 257 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+updated: 2026-12-24
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
-- [Pitfalls: Parallel Ingest Subagents (2026-06-22)](#pitfalls-parallel-ingest-subagents-2026-06-22)
-
+- [Contrato de retorno: subagente propõe, orquestrador grava](#contrato-de-retorno-subagente-propõe-orquestrador-grava)
+- [Lote, timeout e re-contagem](#lote-timeout-e-re-contagem)
+- [Auto-relato vs filesystem](#auto-relato-vs-filesystem)
+- [Links e análise profunda](#links-e-análise-profunda)
+- [Ondas de exec-spec](#ondas-de-exec-spec)
+- [Git: subagente não commita](#git-subagente-não-commita)
+- [Paralelo em worktree](#paralelo-em-worktree)
+- [Checklist pós-subagente (orquestrador)](#checklist-pós-subagente-orquestrador)
 
 # Subagent Team — Pitfalls (referência)
 
 Consultar quando um batch de subagentes falhar, der timeout ou produzir saída suspeita. Mantido em arquivo separado para não soterrar o protocolo de execução (R3: inline o que todo branch precisa; referência o que só alguns alcançam).
 
-## Pitfalls: Parallel Ingest Subagents (2026-06-22)
+Os casos abaixo vêm de batches rodados no runtime anterior, aposentado em 2026-09-26. Os padrões valem; os números de lote e timeout são calibração daquele runtime e devem ser remedidos com a ferramenta `Agent`.
 
-When dispatching multiple subagents to ingest 00-INBOX/clippings in parallel (>20 files):
+## Contrato de retorno: subagente propõe, orquestrador grava
 
-### Incomplete task execution
+Regra que atravessa todos os casos abaixo:
 
-Subagents created source pages but **did not**:
-- Move original 00-INBOX/clippings to `08-ARCHIVE/[A|B]/`
-- Update `.raw/.manifest.json` with dual-key entries
-- Move root-level source pages to category subdirectories
+- Só o `nexus` dispara os writers: `pipeline-f1-run.py`, `f1-merge.py`, `f2-materialize.py` e `pipeline-receipts.py seal`.
+- Subagente retorna JSON ou texto com a proposta (conteúdo de página, entrada de manifest, decisão, resumo). Não grava source page, `.raw/.manifest.json`, `.pipeline-state.json`, receipt nem arquivo de archive.
+- Por que: escrita concorrente corrompe manifest e state (dois subagentes escrevendo o mesmo JSON perdem uma das escritas), e um subagente em timeout deixa página criada sem o move de archive nem o manifest correspondente. Um único escritor, depois de validar o retorno, elimina as duas classes de falha.
+- Exceção: `forge` escreve código, mas só nos arquivos do escopo briefado, um escritor por arquivo.
 
-**Fix:** The orchestrator (parent) must do a post-subagent cleanup pass:
-1. Check which 00-INBOX/clippings still exist → move to archive
-2. Check manifest entry count vs source page count → add missing entries
-3. Check for root-level source pages → move to category dirs
+Fluxo que o orquestrador segue:
+1. Dispara N chamadas `Agent` na mesma mensagem, cada uma pedindo proposta em formato fixo.
+2. Valida cada retorno contra o formato antes de qualquer efeito (o validador do pipeline faz isso para ResultPackets).
+3. Efetiva uma vez, pelo caminho único: página e estado do pipeline pelo writer; arquivo de sistema pelo `forge`; fila, log e `hot.md` pelo próprio Nexus.
+4. Confere no filesystem que o efeito existe. Retorno não é prova.
 
-### Duplicate source pages (root + category)
+Quando um subagente falha em formato, o caminho é re-briefar pedindo proposta de novo. Ele não é autorizado a corrigir escrevendo sozinho.
 
-Different subagents may create the same source page at different paths:
-- Subagent 1: `03-RESOURCES/sources/the-agent-stack.md` (root) <!-- drift:ok: exemplo -->
-- Subagent 2: `03-RESOURCES/sources/ai-agents/the-agent-stack.md` (category) <!-- drift:ok: exemplo -->
+## Lote, timeout e re-contagem
 
-**Fix:** Post-batch dedup — find files with same basename in root and category,
-remove root-level copy (keep categorized version).
+Calibração medida no runtime anterior (2026-06-28 e 2026-07-12), para trabalho de processamento de arquivos:
 
-### Manifest concurrency
+- Cap duro: 50 arquivos por dispatch. Acima de ~30 por subagente o tempo cresce rápido e o timeout de 600s aparece.
+- Chunk interno de 8–10 arquivos por chamada; chunks de 15–20 desaceleram cada chamada.
+- Acima de 150 arquivos: dividir em ondas. Dispara a onda 1, re-conta o que sobrou, dispara a onda 2.
+- Sempre re-contar depois do retorno. Silêncio não é falha, e retorno "completo" não é evidência. Contagem por `grep -rL` ou `find` sobre o alvo.
+- Recuperação de timeout: varrer as lacunas programaticamente e re-disparar em lotes ≤10 (retry rápido, sem risco de timeout).
+- Retry usa o **caminho real atual** do arquivo, não o do lote original: arquivos podem ter sido movidos por uma fase anterior.
 
-Multiple subagents writing to `.raw/.manifest.json` simultaneously can corrupt
-the file. **Fix:** Subagents should NOT write to manifest — only create source
-pages. Parent orchestrator does a single atomic manifest update after all
-subagents complete.
+Para o pipeline de ingest, o tamanho de lote de F1 é o do `pipeline-f1-run.py` (shards de 20), não este.
 
-### Batch size for parallel ingest
+## Auto-relato vs filesystem
 
-- 3 concurrent subagents × 30-35 files each = optimal for 90-100 total
-- >35 files per subagent → context window pressure → thin source pages
-- Monitor: if source page avg size < 1500 bytes, subagent is skimming
-- **Timeout risk:** 3/3 subagents timed out at 600s (10min) with 32 files each.
-  They completed 16-26 API calls before timeout — creating source pages but not
-  completing archive moves or manifest updates. **Recommendation: batch size
-  15-20 files per subagent** to finish within 600s, or request higher timeout.
-- **2026-07-12 confirmation:** 3 batches of 29+29+27 files. Batch 3 (27 files)
-  timed out at 600s with 42 API calls — produced 22/27 source pages. Batches 1-2
-  (29 files each) completed but took 443s and 538s respectively. **27 files is
-  the edge — 29 barely completes. Stick to ≤25 per subagent for safety margin.**
+**Sintoma (2026-07-06):** subagente reportou "25/25 arquivos patchados", mas a auditoria no filesystem achou 0/25 com a seção esperada. O subagente verificou a intenção, não o efeito; rate limit (HTTP 429) também causa perda silenciosa com status "completed".
 
-### Retry pattern for timed-out subagents (2026-07-12)
+**Regra:** depois de cada batch, o orquestrador audita o efeito, nunca o relato:
 
-When a subagent times out mid-batch, the orchestrator must:
-
-1. **Audit filesystem** — check which source pages exist vs which are missing:
-   `while IFS='|' read -r f slug cat interest; do [ -f "03-RESOURCES/sources/$slug.md" ] || echo "MISSING: $slug"; done < batch_file`
-2. **Check original file location** — timed-out subagent may have looked in
-   `08-ARCHIVE/approved/$(date -I)/` but files might still be in `00-INBOX/clippings/`
-   (if archive move happened before subagent read, the path is wrong).
-3. **Dispatch retry subagent** with ONLY the missing files, using their actual
-   current path. Keep batch ≤10 for retry (fast completion, no timeout risk).
-4. **Update manifest** for retry-created pages separately (subagents don't
-   write manifest — orchestrator does it atomically after all batches).
-
-**Key:** Always pass the ACTUAL filesystem path to the retry subagent, not the
-original batch path. Files may have been moved by earlier pipeline phases.
-
-### Thin source page detection (post-batch)
-
-Some subagents produce minimal source pages (19 lines for a 48K-char Clipping).
-**Detection:** post-batch, check `wc -l` on new source pages. Pages < 30 lines
-for files > 10K chars are flagged for expansion. The orchestrator should
-re-read the original Clipping and expand the thin page with full content.
-
-### Deep Analysis Delegation — 2026-06-23 (Run 2)
-
-When the pipeline produces >100 source pages, the mechanical batch ingest
-creates pages but skips the analytical layers (F2.5 Concept Absorption, F2.9
-Personal Reflection, skill/agent/hook detection). Delegating deep analysis to
-3 parallel subagents worked well but has key learnings:
-
-**What worked:**
-- 3 batches of ~62 files each, 8min total (484s aggregate, parallel)
-- Each subagent: read source page → check wikilinks → append evidence to
-  existing concepts → write reflections for Score A → detect patterns
-- 222 evidence entries appended, 99 reflections written, 24 patterns detected
-
-**What failed:**
-- **Link path mismatch**: subagents found wikilinks pointing to non-existent
-  paths. Batch 1 resolved via basename matching (entity files happened to
-  match). Batch 2 found 0 matching concepts (0 absorptions). Batch 3 found
-  only 2 exact matches. This is a systematic issue — the batch_ingest script
-  generates links with paths that don't match vault structure.
-- **Inconsistent resolution strategies**: each subagent invented its own
-  approach to resolve broken links. Batch 1 did basename→entity matching.
-  Batch 2 reported them as "concepts to create" without absorbing. Batch 3
-  only checked exact path matches. This variance means quality is unpredictable.
-
-**Fix for future runs:**
-1. **Pre-delegation**: run link repair BEFORE deep analysis. Fix all broken
-   wikilinks so subagents don't waste time on path resolution.
-2. **Standardize instructions**: tell subagents explicitly: "For each wikilink,
-   check if the file exists at the exact path. If not, check by basename
-   across concepts/ and entities/ directories. If found, append evidence there."
-3. **Post-delegation cleanup**: after all subagents complete, run a parent-level
-   link resolution check + create missing stubs. This catches what subagents
-   missed.
-4. **Batch size**: 62 files per subagent is fine for deep analysis (reading +
-   writing), but each subagent took different time (139s vs 484s vs 198s).
-   The 484s one was slower due to more file reads. 50 files per batch is safer.
-
-**Key insight**: deep analysis subagents should NOT be responsible for link
-repair. They should absorb evidence into existing files and write reflections.
-Link repair + stub creation is a parent-level concern that should happen
-before (to maximize absorption) or after (to catch gaps) — not during.
-
-### Batch-Wave Exec-Spec Pattern (2026-07-05 — AFRFB resumo generation)
-
-O exec-spec que este padrão consome hoje sai da skill `plan-handoff` (ondas, conflitos, contrato de relatório).
-
-**When to use:** a self-contained exec-spec document defines N independent
-units of work (e.g. one `resumo.md` per disciplina), each unit is a leaf
-write-task, and `delegate_task` can dispatch up to 3 in parallel.
-
-**Workflow:**
-1. **Validate inventory vs filesystem BEFORE dispatching.** Confirm folder
-   count, file count per folder, and token estimate per folder. The spec's
-   inventory can drift from the real filesystem — verify or you dispatch
-   subagents against wrong assumptions.
-2. **Pre-fetch display metadata.** Extract `disciplina:`, `concurso:`,
-   `provider:` from one sample file per folder via grep. Subagents need
-   the exact display name for frontmatter — don't make them guess.
-3. **Dispatch in batches of 3** (delegate_task max_concurrent_children).
-   Sort by tier: lighter folders first (faster feedback), heaviest last
-   (longest runtime, but by then you've validated the prompt shape).
-4. **Overlap waves.** While batch 1 runs, pre-fetch inventory for waves
-   2-5 so the next dispatch is instant. Don't idle waiting for results.
-5. **Pass EXACT filenames to subagents.** Folders with mixed suffixes
-   (`-prof-fabio-dutra`, `-somente-em-pdf`, `-parte-ii-somente-pdf`) need
-   wikilinks with the EXACT basename. Tell subagents explicitly: "o
-   wikilink deve usar o basename EXATO do arquivo sem .md." Otherwise
-   they truncate suffixes and links break.
-6. **Map-reduce inside the subagent goal.** For tier P (>900K tok), split
-   into 3-5 lotes in the goal text. For tier M (400-900K), 2 lotes. For
-   tier L (<400K), 1 lote. Subagent manages its own lotes internally.
-7. **Verify post-batch on filesystem.** After each batch returns, run:
-   `for d in */; do [ -f "$d/resumo.md" ] && echo "OK $d" || echo "FALTA
-   $d"; done` and `grep -rl "^grade:\|^tese:" */resumo.md` (should be
-   empty). Don't trust subagent self-reports — verify on filesystem.
-
-**What worked (AFRFB batch 1, 3 subagents, ~2min):**
-- 3/3 completed, all files written, all wikilinks resolved, zero grade/tese
-- Subagent self-verification was accurate for batch 1 (rare — usually
-  verify independently)
-- Pre-fetching Onda 2 inventory while batch 1 ran eliminated idle time
-
-**Pitfall: subagent `awk /tese/` false positive.** One subagent ran
-`awk '/tese/'` to check for forbidden `tese:` field — it matched
-"Estratégia" (contains "tese" as substring). Use `grep -E "^tese:"`
-(anchor + colon) not substring match.
-
-### Subagent self-report vs filesystem audit — 2026-07-06
-
-**Sintoma**: Subagent reportou "25/25 arquivos patchados com sucesso" mas
-auditoria no filesystem mostrou 0/25 files com a seção `## Minha Síntese`.
-O subagent verificou presença da string mas os patches não foram aplicados
-(provável: subagent leu o arquivo, gerou a síntese, mas o patch tool não
-executou ou falhou silenciosamente).
-
-**Causa**: Subagents em timeout parcial (600s) podem completar API calls mas
-não necessariamente escrever todos os patches. O self-report é baseado em
-intenções executadas, não em verificação pós-escrita. Rate limits (HTTP 429)
-também causam perda silenciosa — o subagent reporta "completed" mesmo quando
-API calls falharam após retry.
-
-**Fix obrigatório**: após toda delegação batch, o parent DEVE auditar com:
 ```bash
-# Para cada batch file, verificar se a mudança foi aplicada
+# Para cada arquivo do batch, confirma que o efeito aconteceu
 while IFS= read -r f; do
   grep -q "## Minha Síntese" "$f" 2>/dev/null && echo "OK" || echo "MISSING: $f"
 done < batch_file_list.txt
 ```
 
-**Lição**: nunca confiar em self-reports de subagents para operações de
-escrita. Sempre auditar o filesystem. Isto é especialmente crítico quando:
-- Rate limits (HTTP 429) ocorreram durante o batch
-- Subagent timed out (mesmo que "completed" status)
-- Batch size > 25 files (mais opportunity para perda silenciosa)
+Redobre a auditoria quando houve 429, timeout parcial ou lote com mais de 25 itens.
 
-### Subagent git autonomy — commits silenciosos (2026-06-28)
+## Links e análise profunda
 
-Subagente com acesso a terminal roda `git add`/`git commit` no repo de trabalho
-sem o parent saber. Dois subagentes de tradução commitaram sozinhos (`4465615`,
-`45ac893`); o parent só percebeu porque `git status` veio limpo — os arquivos
-"novos" já estavam em HEAD, e o commit do parent capturou só o resto do diff.
+Caso de 2026-06-23 (análise profunda de >100 source pages em 3 subagentes):
 
-Consequências: histórico fragmentado com mensagens enganosas; risco de push sem
-aprovação do parent; nenhum gate de verificação entre o commit do subagente e o
-remoto.
+- **Sintoma:** wikilinks apontavam para caminhos inexistentes porque o gerador de links não casava com a estrutura do vault. Cada subagente inventou sua própria estratégia de resolução; a qualidade variou muito entre lotes (0, 2 e 24 absorções).
+- **Causa:** instrução aberta ("resolva os links") em vez de regra fixa.
+- **Padrão que funciona:**
+  1. Reparar links **antes** da delegação, pelo orquestrador. Subagente não gasta contexto em resolução de caminho.
+  2. Dar a regra fixa no brief: "para cada wikilink, confira o caminho exato; se não existir, procure pelo basename em `concepts/` e `entities/`; se achar, proponha a absorção ali."
+  3. Pós-delegação: o orquestrador roda checagem de links e propõe stubs faltantes. Stubs são criados pelo caminho de escrita, nunca por subagente.
+- **Lição:** subagente de análise devolve propostas de absorção e reflexão. Reparo de link é preocupação do orquestrador, antes ou depois, nunca durante.
 
-Instrução explícita a todo subagente:
+Para cada proposta de absorção, o orquestrador confere a página-alvo antes de gravar, porque proposta de subagente pode apontar para o arquivo errado.
+
+## Ondas de exec-spec
+
+Quando um exec-spec define N unidades independentes (um `resumo.md` por pasta, por exemplo), cada unidade é uma tarefa de retorno. O subagente devolve o conteúdo do resumo; o orquestrador grava depois de validar.
+
+1. **Valide o inventário contra o filesystem antes de disparar.** O inventário do spec pode divergir do disco. Confirme contagem de pastas, arquivos por pasta e estimativa de tokens.
+2. **Busque metadados de exibição antes.** Extraia `disciplina:`, `concurso:`, `provider:` de um arquivo de amostra por pasta, com grep, e passe o valor exato no brief. Subagente não deve adivinhar.
+3. **Dispare em lotes de 3 chamadas `Agent` por mensagem.** Ordene por tamanho: pastas leves primeiro (feedback rápido), pesadas por último.
+4. **Sobreponha as ondas.** Enquanto a onda 1 roda, pré-busque o inventário das ondas seguintes.
+5. **Passe os nomes EXATOS.** Sufixos como `-prof-fabio-dutra` ou `-somente-em-pdf` precisam ser preservados. O brief diz: "o wikilink deve usar o basename EXATO do arquivo, sem `.md`."
+6. **Divida dentro do brief, não na ferramenta.** Pasta grande (tier P, >900K tokens) vira 3–5 lotes no texto do pedido; tier M, 2 lotes; tier L, 1 lote. O subagente gerencia os lotes internamente e devolve um retorno único.
+7. **Verifique depois de cada onda no filesystem:**
+   ```bash
+   for d in */; do [ -f "$d/resumo.md" ] && echo "OK $d" || echo "FALTA $d"; done
+   grep -rl "^grade:\|^tese:" */resumo.md   # deve sair vazio
+   ```
+
+**Pitfall (awk):** um subagente checou o campo proibido com `awk '/tese/'`, que casou "Estratégia" pelo substring. Use `grep -E "^tese:"` (âncora e dois-pontos), não substring.
+
+## Git: subagente não commita
+
+**Caso de 2026-06-28:** dois subagentes de tradução rodaram `git add` e `git commit` sozinhos (`4465615`, `45ac893`). O orquestrador só percebeu porque `git status` veio limpo: os arquivos "novos" já estavam em HEAD. Resultado: histórico fragmentado com mensagens enganosas e um commit que não passou por revisão.
+
+Instrução que todo brief de escrita carrega:
 
 ```
-DO NOT run git commit or git push. Write files only. The parent orchestrator
-will review, commit, and push after verifying all subagent outputs.
+Não execute git add, git commit ou git push. Retorne a proposta; o orquestrador
+revisa, commita e envia.
 ```
 
-Protocolo do parent após o batch: rodar `git log --oneline -5` e conferir commits
-inesperados; revisar o conteúdo deles antes de qualquer push. Mais perigoso ainda
-quando subagente e parent compartilham o mesmo working directory — subagente
-escreve no diretório alvo, nunca no estado do git.
+Protocolo do orquestrador após o batch: `git log --oneline -5` para ver commits inesperados e revisar o conteúdo antes de qualquer push.
 
-### Post-subagent cleanup checklist (updated 2026-06-23 run 2)
+## Paralelo em worktree
 
-After all ingest subagents complete (or timeout), the parent orchestrator MUST:
+Fonte: aihero.dev/skills-implement-spec (2026-11-15).
 
-1. **Dedup check:** find source pages with same basename in root and category
-   dirs → remove root-level, keep categorized
-2. **Root-only relocation:** find source pages in `03-RESOURCES/sources/` root
-   → move to appropriate category subdir
-3. **Archive moves:** check which 00-INBOX/clippings still exist → move to
-   `08-ARCHIVE/[A|B]/YYYY-MM-DD/`
-4. **Manifest update:** single atomic `jq` write for all new entries (dual-key:
-   with and without extension, `alias_of` field for secondary key). **Done by
-   orchestrator, NOT subagents** — prevents concurrent write corruption.
-5. **Thin page detection:** `find 03-RESOURCES/sources/ -name "*.md" -newer
-   $MARKER -type f -exec wc -l {} \;` → flag pages < 30 lines
-6. **F2.8 spot-check:** read 3 random source pages — check tese central,
-   link resolution, info preservation
-7. **Link repair (NEW):** run wikilink resolution check across all new source
-   pages. Repair broken links via basename matching. Create missing concept/
-   entity stubs at exact link paths. Target: 100% resolution.
-8. **Deep analysis delegation (NEW):** if >50 source pages, dispatch 3 parallel
-   subagents for F2.5 Concept Absorption + F2.9 Personal Reflection + pattern
-   detection. Run link repair BEFORE delegation for maximum absorption.
-9. **Reflection verification (NEW):** after subagents complete, verify that
-   placeholder "A ser analisado" text was replaced. `grep -r "A ser analisado"
-   03-RESOURCES/sources/ | wc -l` should be near 0.
-10. **Timeout audit (2026-07-12):** if any subagent timed out, audit which
-    source pages are missing vs created. Dispatch retry with correct file
-    paths (files may have moved to archive during pipeline). Update manifest
-    for retry pages separately.
+- **Review no meio do paralelo**: trabalho ainda não integrado parece falha e dispara rebuild. Review e fix rodam uma vez, depois que tudo integrou.
+- **Teste verde falso em worktree**: fixture no gitignore, banco local ou credencial ausente faz o teste ser pulado e reportar verde. Nessas tarefas, verifique no checkout principal e confira o denominador (`skipped`).
+- **Arquivo compartilhado entre tarefas paralelas** (catálogo, registry, tipos compartilhados): declare dependência entre elas ou fixe os nomes no brief; o worktree só adia a colisão para o merge.
+- **Loop de fix sem parada**: depois do fix, rode checks focados nos achados corrigidos e pare. Um segundo review amplo não converge.
 
+## Checklist pós-subagente (orquestrador)
+
+Depois que todos os subagentes retornaram (ou estouraram o timeout), o orquestrador faz, nesta ordem:
+
+1. **Valide os retornos** contra o formato pedido. Descarte o que não validar e re-briefe.
+2. **Grave pelo caminho único** (writer do pipeline para página e estado, `forge` para arquivo de sistema), em um passo só por arquivo.
+3. **Dedup:** procure páginas com o mesmo basename em raiz e em subpasta de categoria. Mantenha a categorizada. O `f2-materialize.py` já recusa páginas divergentes; confira antes de gravar por fora.
+4. **Realoque raiz:** página de source solta na raiz vai para a subpasta de categoria.
+5. **Archive:** o que ainda estiver em `00-INBOX/clippings/` após o materialize vai para o archive datado. Move só pelo caminho de escrita.
+6. **Manifest:** uma única atualização atômica para todas as entradas novas (chave com e sem extensão, `alias_of` na chave secundária). Feita pelo writer, nunca por subagente.
+7. **Páginas finas:** `find` com `-newer` no marcador e `wc -l`. Página abaixo de 30 linhas para fonte acima de 10 KB é candidata a expansão; a expansão é proposta de subagente, gravada pelo orquestrador.
+8. **Spot-check F2:** leia 3 páginas aleatórias e confira tese central, resolução de links e preservação de informação.
+9. **Placeholder:** `grep -r "A ser analisado" 03-RESOURCES/sources/ | wc -l` deve ficar perto de zero depois das reflexões.
+10. **Auditoria de timeout:** para cada subagente que estourou, confira no filesystem o que existe e o que falta. Re-dispare o retry com os caminhos atuais, pedindo proposta; grave o que foi validado.

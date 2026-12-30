@@ -4,16 +4,16 @@ status: active
 kind: reference
 name: sdd
 description: "Spec do MODO REVIEW POR TASK (sdd) de [subagent-team](SKILL.md). Não é skill invocável. Subagent-Driven Development: fresh subagent per task + task review (spec + quality) + broad final review. Meio termo entre subagent-team (paralelo sem review) e autonomous-loop (heavy com context resets)."
-version: 1.0.0
+version: 1.2.1
 author: Nexus Agent System (adapted from obra/superpowers)
 tags: [subagent, development, review, parallel, delegation, workflow]
-updated: 2026-08-09
+updated: 2026-12-24
 parent: 04-SYSTEM/automation/skills/orchestration/subagent-team/SKILL.md
 mode: "REVIEW POR TASK (sdd)"
 consolidated-by: R3
-reviewed-scope: "checagem mecanica + semantica: 2/2 wikilinks resolvem; 1/1 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 13 secoes, 267 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
@@ -40,6 +40,8 @@ reviewed: 2026-10-04
 Executar planos de implementação com tasks independentes usando subagentes frescos por task, review estruturado por task (spec + qualidade), e review final broad. Mantém contexto do orquestrador limpo para coordenação.
 
 **Princípio:** Fresh subagent per task + task review + broad final review = alta qualidade, iteração rápida, sem context pollution.
+
+**Papéis reais (ver SKILL §Catálogo):** implementer = `forge`; task reviewer = `shield` (read-only); final reviewer = `shield`. Tarefa mecânica de baixo risco pode ser revisada pelo próprio Nexus lendo o diff.
 
 ---
 
@@ -89,22 +91,25 @@ Apresentar todos findings como **uma pergunta batched** — cada finding ao lado
 
 ### PASSO 2 — Por task: dispatch implementer
 
-Usar `delegate_task` para cada task:
+Usar a ferramenta `Agent` com `subagent_type="forge"` para cada task. Tasks independentes
+vão na **mesma mensagem** (várias chamadas `Agent`); tasks dependentes esperam o retorno da anterior:
 
 ```
-delegate_task(
-    goal="[prompt do implementer com spec completa da task + contexto do projeto]",
-    context="[contexto necessário: file paths, convenções, stack, test cmd]",
-    toolsets=["terminal", "file"]
+Agent(
+    subagent_type="forge",
+    description="Task N: <título curto>",
+    prompt="[spec completa da task + contexto do projeto + file paths + comando de teste]"
 )
 ```
 
 **Construir o prompt do implementer:**
 - Spec completa da task (não assumir que subagent sabe o que você sabe)
-- File paths exatos que devem ser tocados
+- File paths exatos que devem ser tocados (escopo fechado: o forge só mexe neles)
 - Convenções do projeto (naming, style, test framework)
 - Comando de teste do projeto
-- "Implemente, teste, commit. Self-review antes de reportar DONE."
+- "Implemente e teste. Self-review antes de reportar DONE. Não faça git commit nem push: o orquestrador revisa e commita."
+- Retorno: um status terminal (DONE, DONE_WITH_CONCERNS, NEEDS_CONTEXT ou BLOCKED), lista de arquivos alterados e saída do teste (comando + exit code). Forge escreve código no escopo; não toca estado, manifest, receipts ou source pages
+- BLOCKED traz o que tentou, a causa exata (comando, teste ou arquivo; "ambiente" não serve) e o que destrava (agente ou decisão nomeada). Retorno sem status válido, ou BLOCKED sem esses três campos, vale BLOCKED: re-despachar com mudança, nunca contar como DONE
 
 **Status handling:**
 
@@ -119,13 +124,13 @@ delegate_task(
 
 ### PASSO 3 — Por task: dispatch task reviewer
 
-Após implementer reportar DONE, dispatch reviewer:
+Após implementer reportar DONE, dispatch reviewer com `subagent_type="shield"` (read-only):
 
 ```
-delegate_task(
-    goal="[prompt do reviewer: review diff da task contra spec + qualidade]",
-    context="[spec da task + diff output]",
-    toolsets=["terminal", "file"]
+Agent(
+    subagent_type="shield",
+    description="Review Task N",
+    prompt="[review do diff da task contra spec + qualidade; retorne o JSON abaixo, não grave nada]"
 )
 ```
 
@@ -145,7 +150,7 @@ delegate_task(
 ```
 
 **Se reviewer reporta issues:**
-- Critical/Important → dispatch fix subagent com findings → re-review
+- Critical/Important → dispatch fix (`forge`) com findings → re-review
 - Minor → nota e prossegue
 - ⚠️ Cannot verify from diff → resolver orquestrador antes de marcar complete
 
@@ -158,45 +163,44 @@ Após reviewer APPROVE:
 
 ### PASSO 5 — Após todas as tasks: broad final review
 
-Dispatch final code reviewer com diff de todas as tasks:
+Dispatch final code reviewer (`subagent_type="shield"`) com diff de todas as tasks:
 
 ```
-delegate_task(
-    goal="[review completo do branch diff: security, lógica, integração entre tasks, edge cases]",
-    context="[diff completo do branch + spec original]",
-    toolsets=["terminal", "file", "search"]
+Agent(
+    subagent_type="shield",
+    description="Review final do branch",
+    prompt="[review completo do branch diff: security, lógica, integração entre tasks, edge cases; diff BASE..HEAD + spec original; retorne findings, não grave]"
 )
 ```
 
 **Final reviewer verifica:**
 - Integração entre tasks (uma task quebra outra?)
 - Edge cases cross-task (input de task A afeta task B?)
-- Security scan (complementar ao `requesting-code-review`)
+- Security scan (complementar à skill `code-review`)
 - Overall code quality (não só por-task, mas holística)
 
 ### PASSO 6 — Finish
 
-Usar `finishing-a-development-branch` (se disponível) ou:
 1. Re-run test suite completo
 2. Lint/type check
-3. Commit final com `[sdd-verified]` prefix
+3. Commit final com `[sdd-verified]` prefix, feito pelo **orquestrador** e só com aprovação humana atual (sub-agente não commita)
 4. Reportar summary: N tasks, N reviews, N fixes, verdict final
 
 ---
 
 ## Model Selection
 
-| Task Type | Model Tier |
-|-----------|-----------|
-| Mechanical (1-2 files, spec completa) | Fast/cheap model |
-| Integration (multi-file, debugging) | Standard model |
-| Architecture & design | Most capable model |
-| Final broad review | Most capable available (não session default) |
-| Review tasks | Scale to diff size, complexity, risk |
+| Task Type | Papel / modelo |
+|-----------|----------------|
+| Mechanical (1-2 files, spec completa) | `forge` (executor, effort low) |
+| Integration (multi-file, debugging) | `forge` só se o escopo couber; senão devolver ao Nexus para perfil `bounded` |
+| Architecture & design | Não é trabalho de sdd: Nexus/Shield decidem antes do plano |
+| Final broad review | `shield` (opus) |
+| Review tasks | `shield` para diff com risco; diff mecânico pequeno: o próprio Nexus |
 
 > **Turn count > token price.** Modelos baratos tomam 2-3x mais turns em multi-step work — custam mais overall. Use mid-tier como floor para reviewers e implementers de prose descriptions.
 
-> **Sempre especificar modelo explicitamente no delegate_task.** Modelo omitido herda session model (geralmente o mais caro).
+> **Sempre decidir o modelo explicitamente.** Confirme o effort no frontmatter do agente escolhido; passe `model` na chamada `Agent` só para sobrepor de propósito. Modelo implícito pode herdar o da sessão (geralmente o mais caro).
 
 ---
 
@@ -235,7 +239,7 @@ Manter ledger inline (não arquivo separado para sessão única):
 - [ ] ⚠️ Cannot verify items resolvidos pelo orquestrador
 - [ ] Broad final review executado no diff completo do branch
 - [ ] Test suite completo + lint/type check passing
-- [ ] Commit final com `[sdd-verified]` prefix
+- [ ] Commit final com `[sdd-verified]` prefix, feito pelo orquestrador
 
 ## Failure modes
 
@@ -245,6 +249,7 @@ Manter ledger inline (não arquivo separado para sessão única):
 - **HEAD~1 review package**: usar `HEAD~1` no diff → silently drops commits de multi-commit task. Usar `BASE..HEAD`
 - **No final review**: pular broad review → integration bugs entre tasks não detectados
 - **Pause between tasks**: "should I continue?" → waste de tempo, execute continuamente
+- **Implementer commita**: forge roda `git commit` por conta própria → histórico fragmentado; o orquestrador commita depois de revisar
 
 ---
 
@@ -255,6 +260,7 @@ Manter ledger inline (não arquivo separado para sessão única):
 - NUNCA use `HEAD~1` para diff — usa `BASE..HEAD` para capturar todos commits
 - NUNCA marque task DONE sem reviewer APPROVE
 - NUNCA force retry sem mudanças quando implementer reporta BLOCKED
+- NUNCA deixe o implementer ou o reviewer gravar estado, manifest, receipts ou source pages
 
 ---
 
@@ -263,5 +269,5 @@ Manter ledger inline (não arquivo separado para sessão única):
 - `autonomous-loop` — versão heavy para projetos longos
 - `subagent-team` — versão sem review estruturado
 - `spec-lifecycle` — spec-driven sequencial
-- `requesting-code-review` — pre-commit gate (complementar ao final review)
-- `simplify-code` — cleanup pass (pode rodar após SDD complete); **arquivada** em `08-ARCHIVE/system/agents/skills-dup-2026-07/simplify-code/SKILL.md`, sem substituto vivo
+- `code-review` — pre-commit gate (complementar ao final review)
+- `simplify-code` — cleanup pass (pode rodar após SDD complete); vive em [simplify-code](../simplify-code/SKILL.md)

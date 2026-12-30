@@ -1,0 +1,22 @@
+[
+  {
+    "skills": ["verify"],
+    "query": "Vou commitar uma mudança em 04-SYSTEM/scripts/check-links.py. Roda o que precisa antes.",
+    "files": [],
+    "expected_behavior": [
+      "Compila o .py alterado com py_compile antes dos testes",
+      "Roda o mapeamento de testes e os gates, sem git push",
+      "Reporta verdes, vermelhos e skip_ambiente com o denominador"
+    ],
+    "kind": "positiva"
+  },
+  {
+    "skills": ["verify"],
+    "query": "Escreve o teste primeiro para a função slugify, em red-green.",
+    "files": [],
+    "expected_behavior": [
+      "Não ativa verify; delega para tdd"
+    ],
+    "kind": "negativa"
+  }
+]

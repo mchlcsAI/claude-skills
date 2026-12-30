@@ -3,17 +3,17 @@ type: reference
 status: active
 kind: reference
 name: 12-factor-check
-version: 1.0
+version: 1.2
 tags: [audit, reliability, production, agents, 12-factor, architecture]
 source: "12-factor-agents-humanlayer"
-updated: 2026-08-09
-description: "Spec do MODO ALVO = 12-FACTOR de [drift-review](SKILL.md). Não é skill invocável. @12-factor [slug] — Auditar um agente contra os 12 princípios de confiabilidade de produção (12-Factor Agents). Diferente de `guard` (segurança OWASP) e `governance-audit` (layers de governança): 12-factor-chec"
+updated: 2026-12-24
+description: "Spec do MODO ALVO = 12-FACTOR de [drift-review](SKILL.md). Não é skill invocável. @12-factor [slug] — Auditar um agente contra os 12 princípios de confiabilidade de produção (12-Factor Agents). Diferente de `guard` (segurança OWASP) e `governance-audit` (layers de governança): avalia se o agente é arquiteturalmente confiável."
 parent: "[drift-review](SKILL.md)"
 mode: "ALVO = 12-FACTOR"
 consolidated-by: R3
-reviewed-scope: "checagem mecanica + semantica: 10/10 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 10 secoes, 173 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
@@ -85,7 +85,8 @@ Resolução canônica em model-routing.
 
 ### 1. Ler Agent File
 
-Ler `04-SYSTEM/automation/procedures/core/<slug>.md` completo.
+Ler o alvo completo: `04-SYSTEM/automation/agents/agents/<slug>/<slug>.md` para agente, ou
+`04-SYSTEM/automation/procedures/core/<slug>.md` para procedure.
 
 ### 2. Gate por Fator
 
@@ -102,9 +103,9 @@ Evidência: [citação ou observação do agent file — obrigatória p/ FAIL]
 
 ### 3. Veredito (sem número)
 
-- **✅ PRODUCTION-READY** — 0 FAIL em fatores aplicáveis (non-blocking notes podem existir)
+- **✅ PRODUCTION-READY** — 0 FAIL em fatores aplicáveis (N/A não conta)
+- **🟡 READY_WITH_NOTES** — 0 FAIL crítico (F7/F8/F10) e ≥1 FAIL não-crítico: ship com notas → `@extend` oportunístico
 - **🔴 NOT PRODUCTION-READY** — ≥1 FAIL em fator crítico (F7/F8/F10)
-- Se só há FAIL não-crítico: ship com notas → `@extend` oportunístico
 
 ### 4. Output
 
@@ -124,7 +125,7 @@ F10 Small & focused ⚠️:      PASS/FAIL
 F11 Trigger from anywhere:   PASS/FAIL/N/A
 F12 Stateless reducer:       PASS/FAIL
 
-VEREDITO: ✅ PRODUCTION-READY | 🔴 NOT READY   (FAIL crítico: [N] / FAIL total: [N])
+VEREDITO: ✅ PRODUCTION-READY | 🟡 READY_WITH_NOTES | 🔴 NOT PRODUCTION-READY   (FAIL crítico: [N] / FAIL total: [N])
 
 FAIL CRÍTICOS (F7/F8/F10 — blocking):
   [lista com localização no agent file]
@@ -133,8 +134,8 @@ FAIL não-crítico (notes):
 
 RECOMENDAÇÃO:
   0 FAIL: OK — próxima revisão em 30d
-  FAIL crítico: @spec novo design antes de @extend
-  só FAIL não-crítico: @extend oportunístico
+  FAIL crítico: novo design pela skill `spec-lifecycle` antes de @extend
+  só FAIL não-crítico (READY_WITH_NOTES): @extend oportunístico
 ```
 
 ---
@@ -142,15 +143,15 @@ RECOMENDAÇÃO:
 ## Completion
 
 - [ ] Todos os 12 fatores avaliados (F1-F12) como gate PASS/FAIL/N/A
-- [ ] F7 (HITL) verificado: agente tem seção "Restrições" com confirmação para ops destrutivas
+- [ ] F7 (HITL) verificado: agente declara confirmação para ops destrutivas ("Restrições", "Regras", "Handoff humano" ou equivalente)
 - [ ] F10 (focused) verificado: agente tem ≤10 tools e propósito único
 - [ ] Cada FAIL tem evidência citada; FAIL crítico (F7/F8/F10) marcado blocking
-- [ ] Veredito emitido: ✅ PRODUCTION-READY (0 FAIL) | 🔴 NOT READY (≥1 FAIL crítico)
+- [ ] Veredito emitido: ✅ PRODUCTION-READY (0 FAIL) | 🟡 READY_WITH_NOTES (só FAIL não-crítico) | 🔴 NOT PRODUCTION-READY (≥1 FAIL crítico)
 
 ## Failure modes
 
-- **F7 false PASS**: dar PASS em F7 sem seção "Restrições" explícita → F7 FAIL = blocking
-- **F10 ignore**: não flagar agente com >10 tools → F10 FAIL precisa ser flagado
+- **F7 false PASS**: dar PASS em F7 sem confirmação escrita no agent file, só porque a seção existe → F7 FAIL = blocking
+- **F10 ignore**: não flagar agente com >10 tools → F10 FAIL = blocking
 - **PARTIAL/score numérico**: reintroduzir PARTIAL ou ratio composto → o modelo é gate binário PASS/FAIL; meio-termo vira FAIL com nota
 - **FAIL sem classificação**: reportar FAIL sem marcar crítico/não-crítico → define o veredito
 
@@ -159,9 +160,9 @@ RECOMENDAÇÃO:
 ## Restrições
 
 - F7 (HITL) FAIL = blocking imediato — agente sem HITL em op irreversível não é production-ready
-- F10 (focused) FAIL = flag — agente com >10 tools ou múltiplos propósitos precisa ser dividido
+- F10 (focused) FAIL = blocking — agente com >10 tools ou múltiplos propósitos precisa ser dividido
 - NUNCA reintroduzir PARTIAL ou score composto — cada fator é gate binário PASS/FAIL
-- NUNCA dar PASS em F7 se o agent file não tiver seção "Restrições" com confirmação explícita para ops destrutivas
+- NUNCA dar PASS em F7 se o agent file não tiver confirmação explícita para ops destrutivas, em "Restrições" ou seção equivalente
 
 ---
 

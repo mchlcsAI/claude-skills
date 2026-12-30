@@ -4,13 +4,13 @@ parent: "[triage-classification](../SKILL.md)"
 kind: reference
 name: triage-classification-09-relatorio
 type: skill-reference
-updated: 2026-10-11
-reviewed: 2026-10-11
-reviewed-by: claude-sonnet-5-5
-reviewed-scope: "Lido inteiro em 2026-10-11 após mover o formato do relatório verbatim do SKILL.md (W1 do plano context-engineering-claude5); verify.sh lost_unexpected=0; ponteiro do passo 6 resolve"
+updated: 2026-12-24
+reviewed: 2026-12-24
+reviewed-by: claude-opus-5-6
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W11); sem segundo revisor."
 ---
 
-> Formato do relatório F1 de [triage-classification](../SKILL.md). Carregar no passo 6 (gerar relatório).
+> Formato do relatório do MODO LOTE MANUAL de [triage-classification](../SKILL.md). Na F1 do pipeline não se usa: lá o relatório por shard é gravado por `f1-merge.py`.
 
 ```markdown
 
@@ -21,6 +21,7 @@ reviewed-scope: "Lido inteiro em 2026-10-11 após mover o formato do relatório 
 | `<path>` | approved | <motivo> | core |
 | `<path>` | disapproved | dup | — |
 | `<path>` | disapproved | junk (<sinal>) | — |
+| `<path>` | disapproved | off-topic | — |
 
 ## Aprovados para Ingest
 
@@ -35,6 +36,7 @@ reviewed-scope: "Lido inteiro em 2026-10-11 após mover o formato do relatório 
 |---------|--------|
 | `<path>` | dup |
 | `<path>` | junk (<sinal>) |
+| `<path>` | off-topic |
 
 ## Sugestões de Complementos no Vault (rascunho — caveman ultra)
 - complementa: [arquivo] → Y
@@ -47,12 +49,12 @@ reviewed-scope: "Lido inteiro em 2026-10-11 após mover o formato do relatório 
 - agent-candidate: `<nome>`
 
 > Flags 1-linha, sem prosa/justificativa — versão refinada/priorizada com
-> wikilinks fica em `ingest-diario-*.md` F3.2/F3.3 (`report-synthesis`).
+> wikilinks é trabalho da F3 (`report-synthesis`, F3.2/F3.3).
 
 ## Estatísticas
 - Total analisado: N
 - Approved: X (core: a, adjacent: b, off: c)
-- Disapproved: Y (dup: d, junk: e)
+- Disapproved: Y (dup: d, junk: e, off-topic: f)
 - Taxa de aprovação: Z%
 - Domínio dominante: <domínio>
 ```

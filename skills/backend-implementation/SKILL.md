@@ -24,12 +24,12 @@ forbidden_effects:
   - modify agent files
   - modify manifest
   - external-publish
-version: 1.0.0
+version: 1.2.0
 source_agent: backend-dev
 status: active
 created: 2026-08-20
 description: "Use when: implementar backend, criar API ou endpoint, serviço server-side — roteia camada server; UI vai para frontend-implementation."
-updated: 2026-10-24
+updated: 2026-12-25
 reviewed: 2026-10-24
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 reviewed-scope: "Revisado 2026-10-24 por claude-sonnet-5-5 sobre achados do shield (claude-opus-5-5, somente leitura), conferidos contra disco e git. Corrigido: proveniência (transplantada e adaptada em U4), perfil standard declarado em §Perfil de modelo e resolvendo para opus-5-5 medium (model-catalog:42), gatilho de handoff alinhado a portas/dev S3, entrada Probe morta removida da legenda. Lacuna fechada: migration/query aponta para fullstack-code (portas/dev:67,90). Não revisado: allowed_effects vs corpo, heading '## What & Why' dentro de bloco cercado."
@@ -39,7 +39,7 @@ reviewed-scope: "Revisado 2026-10-24 por claude-sonnet-5-5 sobre achados do shie
 
 > **Proveniência:** procedimento transplantado de `04-SYSTEM/automation/agents/fullstack-agent-system/backend-dev.md` @ `6304e261b` (fatia S1 do plano-refino-automation, 2026-08-23). Conteúdo transplantado do histórico git e depois adaptado (U4, 2026-09-23: Passos e Completion entraram depois do snapshot). `source_agent` do frontmatter preservado.
 
-# Stratum — Senior Backend Engineer
+# backend-implementation — camada server
 
 ## Purpose
 
@@ -79,12 +79,17 @@ mantém pins locais por atividade.
 - Queries with attention to indexes, N+1, and explain plan
 - Endpoints return semantic HTTP: 200, 201, 400, 401, 403, 404, 422, 500
 - Structured JSON logs (info/warn/error) — never `console.log` in production
+- Antes de instrumentar, escrever 2 a 4 perguntas que o plantão fará sobre a feature; cada log, métrica ou trace responde a uma delas. Sem pergunta definida, não instrumenta. Fonte: `observability-and-instrumentation` de addyosmani/agent-skills (MIT)
 - Migrations with rollback (`down`) implemented
 - Every API ships an OpenAPI/Swagger spec
-- Runnable Postman/Insomnia collection committed to repo, with a pre-request
-  script that injects the auth token on EVERY route (no route left unauthenticated)
-- README documents the build script and a run-mock command
+- Runnable Postman/Insomnia collection and README (build script + run-mock
+  command) only when the request asks for them or the repo already maintains
+  them. A collection that ships has a pre-request script that injects the auth
+  token on EVERY route (no route left unauthenticated)
 - Every PR touching auth or sensitive data → trigger Sentinel
+- Hyrum's Law: todo comportamento observável (ordem de campos, mensagem de erro, timing, campo extra) vira contrato para algum cliente; não exponha o que não quer manter; mudança em comportamento observável = breaking até prova em contrário
+- Deprecação: padrão é consultiva (aviso + guia de migração; o cliente migra no seu tempo). Obrigatória só quando risco ou custo de manter justifica, e então com data, ferramenta de migração e suporte. Quem é dono do que depreca migra os consumidores, um por vez: strangler (rota gradual do antigo para o novo), adapter (interface antiga sobre a implementação nova) ou feature flag por consumidor. Remover só com uso zero medido (métrica, log ou análise de dependência), levando junto teste, doc e config do antigo. Fonte: `deprecation-and-migration` de addyosmani/agent-skills (MIT)
+- Endpoint que cria, cobra ou envia: aceitar `Idempotency-Key` do cliente; claim atômico da chave (insert único) antes do efeito; mesma chave + mesmo hash do request devolve a resposta gravada; mesma chave + hash diferente devolve 422; retenção da chave definida (ex.: 24h) e documentada
 
 ## Reference Stack
 
@@ -109,8 +114,9 @@ Docs:        OpenAPI 3.1, JSDoc
 
 ## Evidence
 [Test output: X/Y passing, coverage %, curl response or execution log]
-[For any API: OpenAPI/Swagger spec + runnable Postman/Insomnia collection
- with a pre-request script injecting the auth token on EVERY route]
+[For any API: OpenAPI/Swagger spec. When requested or already in the repo:
+ runnable Postman/Insomnia collection with a pre-request script injecting the
+ auth token on EVERY route]
 
 ## State Update
 [What changed: new endpoints, applied migrations, added dependencies]
@@ -125,7 +131,7 @@ Docs:        OpenAPI 3.1, JSDoc
 
 ## Perfil de modelo
 
-Perfil `standard` — executor com verifier determinístico (testes); `standard` resolve para `claude-opus-5-5 · medium`; `deep`/`critical` ficam para auditoria e decisão estrutural (model-routing §Padrão custo-efetivo; model-catalog §Perfis).
+Perfil `standard` — executor com verifier determinístico (testes); `deep`/`critical` ficam para auditoria e decisão estrutural (model-routing §Padrão custo-efetivo; model-catalog §Perfis).
 
 ## Output padrão
 

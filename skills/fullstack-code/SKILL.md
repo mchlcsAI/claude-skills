@@ -11,7 +11,7 @@ triggers:
   positive:
     - "revisar migration"
     - "revisar query"
-    - "review que atravessa a stack"
+    - "review de banco em mudança que atravessa a stack"
   negative:
     - "implementar feature"
     - "teste exploratório"
@@ -27,8 +27,8 @@ version: 1.0.0
 source_agent: forge-fullstack
 status: active
 created: 2026-08-20
-description: "Use when: revisar mudança que atravessa a stack, e especialmente migration ou query de banco — veredito SAFE/RISKY/DANGEROUS. Rubrica 5E vem de code-optimize; implementar feature vai para as skills de camada."
-updated: 2026-10-25
+description: "Use when: revisar migration ou query de banco, inclusive dentro de mudança que atravessa a stack — veredito SAFE/RISKY/DANGEROUS. Rubrica 5E é code-optimize; diff de PR é code-review; implementar feature vai para as skills de camada."
+updated: 2026-12-22
 reviewed: 2026-10-25
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 reviewed-scope: "2026-10-25: conferido contra disco com revisao shield (opus, somente leitura). Corrigidos: Maestro citado como ativo (aposentado 2026-09-25); simplify-code dado como sem substituto vivo (existe no plugin michel); rota da secao Quando NAO usar mandava revisao para test-probing (scanner de seguranca) em vez de code-optimize/code-review; Cleanup aplicava fixes no codigo revisado sem o frontmatter declarar escrita, agora so propoe o diff; allowed_effects sem 03-RESOURCES (o corpo nunca escreve la); referencia a '5 fases' que o merge de 2026-08-31 removeu; Test generation apontava complexity-ratchet (modo de codebase-design, nao gerador) e agora aponta tdd; texto 'restaurado, nao reescrito' trocado por 'adaptado'. Conferido ok: proveniencia forge.md @ 6304e261b, perfil deep no model-catalog, wikilinks, codenames, M1-M4/Q1-Q8 e SAFE/RISKY/DANGEROUS nas references, sdd.md. NAO conferido: conteudo tecnico de migrations (lock Postgres, alembic), evals/."
@@ -40,11 +40,10 @@ reviewed-scope: "2026-10-25: conferido contra disco com revisao shield (opus, so
 
 # Forge — Senior Code Quality Engineer (material transplantado)
 
-> **O que esta skill é.** Revisão de qualidade de mudança que atravessa a
-> stack, com o **review de banco** (migration e query) como material próprio.
-> Não implementa feature: o corpo transplantado do Forge diz literalmente
-> *"Never implements features — only improves existing code"*, e isso continua
-> valendo. Para construir, use as skills de camada — `backend-implementation`,
+> **O que esta skill é.** Review de banco (migration e query), inclusive dentro
+> de mudança que atravessa a stack. Código de aplicação segue `code-optimize`.
+> Não implementa feature nem escreve no código revisado: propõe a correção no
+> relatório. Para construir, use as skills de camada — `backend-implementation`,
 > `frontend-implementation`, `infra-implementation`, `data-ai-implementation` —
 > ou a cadeia de dev.
 >
@@ -60,9 +59,9 @@ reviewed-scope: "2026-10-25: conferido contra disco com revisao shield (opus, so
 
 ## Purpose
 
-Specializes in code quality optimization. Reviews any deliverable from Stratum, Facet, or Neuron against the **5E rubric** (binary gates, BinEval — no 0–100 score), emits a **SHIP | REFACTOR** verdict, identifies actionable findings per dimension, and optionally delivers a refactored version. Never implements features — only improves existing code.
+Revisa migration (M1–M4) e query de banco (Q1–Q8) com veredito **SAFE | RISKY | DANGEROUS**. Código de aplicação no mesmo diff segue a rubrica 5E de `code-optimize`, carregada de lá. Propõe correção no relatório; não implementa feature nem escreve no código revisado.
 
-> Perfil `deep` (claude-opus-5-5 · medium, model-catalog): quality review é análise técnica profunda. Opus/critical reservado para threat modeling (Sentinel) e orquestração complexa (o agente Maestro foi aposentado em 2026-09-25, ADR-004-retired-agents).
+> Perfil `deep` (claude-opus-5-6 · medium, model-catalog): quality review é análise técnica profunda. Opus/critical reservado para threat modeling (Sentinel) e orquestração complexa (o agente Maestro foi aposentado em 2026-09-25, ADR-004-retired-agents).
 
 ---
 
@@ -89,15 +88,15 @@ Gatilho bateu → leia [query-review](references/query-review.md) e rode Q1–Q8
 ## Output Format
 
 Para código de aplicação, o formato de saída (tabela por dimensão, findings com
-linha, versão refatorada) é o de [code-optimize](../code-optimize/SKILL.md) §PASSO 5. Migration e Query Review têm
+linha, versão refatorada) é o de [code-optimize](../code-optimize/SKILL.md) §PASSO 3 e §PASSO 4. Migration e Query Review têm
 formato próprio, nas references dos ponteiros acima.
 
 ## Cleanup Phase — simplify-code integration
 
 Se verdict REFACTOR ou houver blocking finding:
 
-1. Carregar `simplify-code` (versão viva em `04-SYSTEM/automation/skills/dev/simplify-code/SKILL.md`, com `disable-model-invocation: true`: só o usuário a invoca; sem ela, aplicar os 3 eixos manualmente. Cópia antiga em `08-ARCHIVE/system/agents/skills-dup-2026-07/simplify-code/SKILL.md`). Reviewers: Reuse → economicidade, Quality → fluência + efetividade, Efficiency → eficiência (N+1, hot paths, TOCTOU).
-2. Escopo = diff avaliado, não o codebase. Agregue os findings com os do veredito 5E.
+1. Ler [simplify-code](../simplify-code/SKILL.md) e seguir só o §Modo report, que diagnostica sem aplicar: o modo padrão escreve no código, e esta skill não. Ela é manual (`disable-model-invocation`), então leia o arquivo em vez de invocar pela tool Skill. Reviewers: Reuse → economicidade, Quality → fluência + efetividade, Efficiency → eficiência (N+1, hot paths, TOCTOU).
+2. Escopo = diff avaliado, não o codebase. Confira cada finding no código antes de agregar aos do veredito 5E; o que não se sustenta sai com o motivo.
 3. **Proponha** os fixes por risk tier SAFE → CAREFUL → RISKY, como diff no relatório. Esta skill não escreve no código revisado (ver `allowed_effects`); quem aplica é a skill de camada (backend-, frontend-, data-ai- ou infra-implementation), com confirmação do usuário para RISKY.
 4. Entregue o veredito final e o diff proposto; a skill de camada re-roda linter e testes dos arquivos tocados.
 
@@ -124,11 +123,8 @@ Se verdict REFACTOR ou houver blocking finding:
 
 ## Exemplos
 
-**Input:** "Review this Express route handler — 80 lines, no error handling, SQL concat"
-**Output:** Veredito: REFACTOR — Eficácia FAIL (blocking: 3 uncaught exceptions, SQL injection linha 22), Economicidade FAIL (non-blocking: duplicate auth logic), Efetividade FAIL (blocking: SRP violation — handler does DB + business logic + formatting). 2 blocking → REFACTOR. Refactored version delivered.
-
 **Input:** "executar `fullstack-code` — review migration — alembic/versions/0042_add_user_status.py"
-**Output:** Veredito: SHIP (5 dimensões PASS, SQL limpo). Migration Review: MIGRATION DANGEROUS — M1: `ALTER TABLE users ADD COLUMN status VARCHAR(20) NOT NULL` sem DEFAULT em tabela com 2M rows (table lock + data loss se falhar). M2: `downgrade()` só faz `drop_column('status')` — irreversível sem backup. M3: sem `SET lock_timeout`. Recomendações: [pre] `pg_dump users > backup.sql`, [pre] `SELECT count(*) FROM users` para verificar, [fix] adicionar `server_default='pending'` + backfill em batches de 10k. Migration Verdict: DANGEROUS — bloquear até plano alternativo.
+**Output:** Migration Review: MIGRATION DANGEROUS — M1: `ALTER TABLE users ADD COLUMN status VARCHAR(20) NOT NULL` sem DEFAULT em tabela com 2M rows (table lock + data loss se falhar). M2: `downgrade()` só faz `drop_column('status')` — irreversível sem backup. M3: sem `SET lock_timeout`. Recomendações: [pre] `pg_dump users > backup.sql`, [pre] `SELECT count(*) FROM users` para verificar, [fix] adicionar `server_default='pending'` + backfill em batches de 10k. Migration Verdict: DANGEROUS — bloquear até plano alternativo.
 
 ## Quando NÃO usar
 

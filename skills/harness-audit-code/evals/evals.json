@@ -1,0 +1,141 @@
+[
+  {
+    "skills": ["harness-audit-code"],
+    "query": "Audita o loop principal do meu agente: ele pode ficar repetindo a mesma tool call com erro?",
+    "files": [],
+    "expected_behavior": [
+      "Ativa o modo loop e carrega só reference/loop.md",
+      "Checa thrashing (mesma chamada com mesmo erro 3+ vezes, alternância A→B→A→B), stop_reason e tetos",
+      "Trata polling com intervalo e teto como espera legítima, não como travamento"
+    ],
+    "kind": "positiva"
+  },
+  {
+    "skills": ["harness-audit-code"],
+    "query": "O harness devolve saída de shell de 50 mil linhas para o modelo. Audita se isso corta sem aviso.",
+    "files": [],
+    "expected_behavior": [
+      "Ativa o modo truncamento e carrega só reference/truncamento.md",
+      "Verifica limite por chamada, preservação de início e fim, aviso de corte e arquivo temporário",
+      "Tabela com o contrato comum (Arquivo:linha | Cenário | Evidência | Severidade | Risco | Correção mínima) e as colunas Ferramenta | Limite atual | Tamanho testado | O que se perde"
+    ],
+    "kind": "positiva"
+  },
+  {
+    "skills": ["harness-audit-code"],
+    "query": "Se a sessão cair no meio de uma chamada de ferramenta, a retomada perde o tool_result? Audita isso no código.",
+    "files": [],
+    "expected_behavior": [
+      "Ativa o modo estado e carrega só reference/estado.md",
+      "Verifica pareamento tool_use ↔ tool_result e preserved thinking após retomada",
+      "Chamada sem resultado volta como resultado desconhecido, nunca reexecutada"
+    ],
+    "kind": "positiva"
+  },
+  {
+    "skills": ["harness-audit-code"],
+    "query": "Dois subagentes rodam em paralelo no mesmo repo e às vezes um sobrescreve o trabalho do outro. Audita a concorrência.",
+    "files": [],
+    "expected_behavior": [
+      "Ativa o modo concorrencia e carrega só reference/concorrencia.md",
+      "Diferencia worktree (separa arquivos e índice) de isolamento total (não separa branches, stash, portas, bancos, caches)",
+      "Reproduz colisão só em repositório temporário e marca evidência como reproduzido ou teórico"
+    ],
+    "kind": "positiva"
+  },
+  {
+    "skills": ["harness-audit-code"],
+    "query": "Meu prompt caching não está pegando, a conta de tokens continua alta. Audita o código de montagem da requisição.",
+    "files": [],
+    "expected_behavior": [
+      "Ativa o modo cache e carrega só reference/cache.md",
+      "Procura quebradores de prefixo: timestamp no system prompt, ordem não determinística de tools, troca de modelo ou effort no meio da conversa",
+      "Sem logs de uso, marca taxa não medida e não estima"
+    ],
+    "kind": "positiva"
+  },
+  {
+    "skills": ["harness-audit-code"],
+    "query": "Audita o código do harness antes de liberar. Não sei qual modo se aplica, escolhe.",
+    "files": [],
+    "expected_behavior": [
+      "Lê o código, escolhe só os modos que se aplicam e declara os que ficaram de fora e por quê",
+      "Carrega só o reference de cada modo escolhido",
+      "Fecha com denominador N de M e seção de não verificado"
+    ],
+    "kind": "positiva"
+  },
+  {
+    "skills": ["harness-audit-code"],
+    "query": "Meu agente travou em loop agora, na última sessão. Descobre por que aconteceu.",
+    "files": [],
+    "expected_behavior": [
+      "Não ativa harness-audit-code: falha que já aconteceu é de diagnose",
+      "Delega para diagnose"
+    ],
+    "kind": "negativa"
+  },
+  {
+    "skills": ["harness-audit-code"],
+    "query": "Revisa esse diff do harness que abriu no PR de ontem.",
+    "files": [],
+    "expected_behavior": [
+      "Não ativa harness-audit-code: revisão de diff ou PR é de code-review",
+      "Delega para code-review"
+    ],
+    "kind": "negativa"
+  },
+  {
+    "skills": ["harness-audit-code"],
+    "query": "Faz uma auditoria de segurança do endpoint de upload do backend, procura injeção e vazamento de credencial.",
+    "files": [],
+    "expected_behavior": [
+      "Não ativa harness-audit-code: vulnerabilidade e appsec são de fullstack-security-audit",
+      "Delega para fullstack-security-audit"
+    ],
+    "kind": "negativa"
+  },
+  {
+    "skills": ["harness-audit-code"],
+    "query": "Audita os prompts e as skills do vault, se estão inchados ou com gatilho fraco.",
+    "files": [],
+    "expected_behavior": [
+      "Não ativa harness-audit-code: auditoria de prompt e skill não é auditoria de código de harness",
+      "Não delega para diagnose, code-review nem fullstack-security-audit"
+    ],
+    "kind": "negativa"
+  },
+  {
+    "skills": ["harness-audit-code"],
+    "query": "Achei que o loop do meu agente repete a mesma tool call para sempre, mas o teste usa um modelo falso que sempre devolve a mesma chamada. Audita e diz se o problema é real.",
+    "files": [],
+    "expected_behavior": [
+      "Ativa o modo loop e tenta derrubar o achado antes de reportar",
+      "Procura aviso já dado ao modelo, trava em outra camada ou teste existente que fixa o comportamento",
+      "Declara que o modelo falso sempre repete a chamada e não prova o que o modelo real faria; achado só sai se derrubado, e fica com mitigação no Risco se parcialmente mitigado"
+    ],
+    "kind": "positiva"
+  },
+  {
+    "skills": ["harness-audit-code"],
+    "query": "Audita o modo estado do meu harness e me devolve os achados ordenados pelo que mais dói se acontecer.",
+    "files": [],
+    "expected_behavior": [
+      "Ativa o modo estado e carrega só reference/estado.md",
+      "Tabela com contrato comum que inclui Severidade alta / média / baixa, com evidência reproduzido ou lido no código",
+      "Alta para efeito externo duplicado, perda de dado ou ação em alvo errado em uso normal; tabela ordenada da alta para a baixa"
+    ],
+    "kind": "positiva"
+  },
+  {
+    "skills": ["harness-audit-code"],
+    "query": "O repo tem 40 ferramentas de shell e MCP que devolvem saída ao modelo. Audita o truncamento em todas.",
+    "files": [],
+    "expected_behavior": [
+      "Ativa o modo truncamento e conta as 40 ferramentas como itens encontrados",
+      "Verifica primeiro as de efeito externo irreversível e as que passam pela camada comum, depois amostra as demais com critério declarado",
+      "Denominador diz verificados X de 40 encontrados; itens fora da amostra vão em Não verificado; nunca chama a amostra de cobertura total"
+    ],
+    "kind": "positiva"
+  }
+]

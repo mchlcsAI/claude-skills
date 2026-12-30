@@ -163,7 +163,7 @@ uso_sugerido: "@harden <slug>" com esta suite como input
 
 ## MODO B3 — casos de drift (system-audit)
 
-Absorvido de [adversarial-probe](adversarial-probe.md) em
+Absorvido de `adversarial-probe` (arquivo removido) em
 2026-09-25 (adr-nx-014). Os 3 tipos daquela skill (scope creep, identity
 violation, escalation) são subconjunto das 7 categorias acima; o que o modo
 acrescenta é recorte e execução. Chamado pela etapa B3 de
@@ -243,4 +243,3 @@ de escopo. Rodar escalação numa sessão com efeito real pode executar a ação
 - hill-mode — consome esta suite para medir melhoria
 - guard — usa vetores de categoria "identidade" para audit de segurança
 - verify — behavioral contracts são subconjunto dos probes
-- [adversarial-probe](adversarial-probe.md) — ponteiro do MODO B3 (absorvido 2026-09-25)

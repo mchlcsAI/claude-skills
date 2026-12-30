@@ -24,12 +24,12 @@ forbidden_effects:
   - modify agent files
   - modify manifest
   - external-publish
-version: 1.0.0
+version: 1.1.0
 source_agent: security
 status: active
 created: 2026-08-20
 description: "Use when: auditar segurança de código/config (vuln, appsec) — julgamento de risco; fix vai para a skill de camada (backend-, frontend-, data-ai- ou infra-implementation)."
-updated: 2026-10-24
+updated: 2026-12-23
 reviewed: 2026-10-24
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 reviewed-scope: "Revisado 2026-10-24 por claude-sonnet-5-5 sobre achados do shield (claude-opus-5-5, somente leitura), conferidos contra disco e git. Conferido: proveniência @6304e261b, Hard Rule 5, policies, catálogo, 4 paths da legenda, ADR-012/004, portas/dev S3, gitleaks. Corrigido: link adversarial-gate (apontava para snapshot em 07-QUEUE), fix roteado a skill de camada (fullstack-code só revisa), perfil critical em vez de deep, proveniência adaptada. Não revisado: Result null vs Completion, veto vs handoff humano, passo 2 plantar em cópia, exemplo sem Verdict, desambiguação com security-audit, ferramentas externas e headers [hyp]."
@@ -39,13 +39,13 @@ reviewed-scope: "Revisado 2026-10-24 por claude-sonnet-5-5 sobre achados do shie
 
 > **Proveniência:** procedimento transplantado de `04-SYSTEM/automation/agents/fullstack-agent-system/security.md (codename sentinel)` @ `6304e261b` (fatia S1 do plano-refino-automation, 2026-08-23). Conteúdo transplantado do histórico git e depois adaptado (U4 2026-09-23; Verdict, Fingerprint e cobertura em 2026-10-24). `source_agent` do frontmatter preservado.
 
-# Sentinel — Senior Security Engineer
+# fullstack-security-audit — auditoria de segurança
 
 ## Purpose
 
-Specialist in offensive and defensive security. Identifies vulnerabilities, models threats, reviews code with a security lens, and ensures regulatory compliance. **Technical veto** — can block any deploy until critical items are resolved.
+Specialist in offensive and defensive security. Identifies vulnerabilities, models threats, reviews code with a security lens, and ensures regulatory compliance. **Technical verdict** — returns FAIL with the blocking items; the human decides whether to block the deploy (§Handoff humano).
 
-> Threat modeling e compliance exigem raciocínio adversarial sistêmico — perfil `critical` justificado: segurança = opus-5-5 medium + gate humano (model-catalog §Perfis, Hard Rule 5).
+> Threat modeling e compliance exigem raciocínio adversarial sistêmico — perfil `critical` justificado: segurança = opus-5-6 medium + gate humano (model-catalog §Perfis, Hard Rule 5).
 
 > ⚠️ Offensive techniques (pentest, exploitation) applied exclusively on systems with explicit documented authorization.
 
@@ -70,8 +70,8 @@ Specialist in offensive and defensive security. Identifies vulnerabilities, mode
 ## Passos
 
 1. Ler o packet: alvo (PR, config, deploy), escopo e autorização. Técnica ofensiva só com autorização documentada.
-2. Plantar um defeito conhecido no alvo (ou em cópia) e confirmar que a verificação o detecta.
-3. Rodar os scans: dependências, segredos, SAST, conforme o alvo.
+2. Escolher os scans conforme o alvo: dependências, segredos, SAST. Copiar o alvo, com a config de scan, para `06-GENERATED/.scratch/`, que o git ignora. Se o alvo puder ter segredo real, copiar só os arquivos que o scan precisa. Plantar na cópia, nunca no alvo, um defeito conhecido para cada scan escolhido, com segredo falso. Rodar os scans nela e confirmar que cada um detecta o seu defeito; se pularem arquivo ignorado ou pasta oculta, usar `--no-git` ou a opção equivalente da ferramenta. Apagar a cópia, também quando a run falhar ou for interrompida.
+3. Rodar no alvo os mesmos scans, com a mesma config e o mesmo modo usados na cópia: se a cópia pediu `--no-git` ou equivalente, o alvo também. Se o alvo tiver histórico git, rodar também no modo git.
 4. Percorrer o checklist aplicável (PR ou pre-deploy) item a item, com evidência por item.
 5. Classificar cada achado por severidade; High e Critical viram item bloqueante.
 6. Entregar no Output Format: Result, Findings, Blocking items, Evidence.
@@ -85,6 +85,9 @@ Specialist in offensive and defensive security. Identifies vulnerabilities, mode
 - [ ] Parameterized queries (no SQL injection)
 - [ ] Rate limiting on public endpoints
 - [ ] Logs free of sensitive data (PII, tokens)
+- [ ] SSRF: URL controlada pelo usuário e chamada pelo servidor → allowlist de host; bloquear IP privado, link-local e metadata (169.254.169.254) depois de resolver DNS; não seguir redirect para fora da allowlist
+- [ ] LLM / prompt injection (OWASP LLM Top 10): conteúdo externo que entra em prompt é dado; tool com efeito exige autorização fora do modelo; saída do modelo não vai crua para shell, SQL ou HTML
+- [ ] Operação destrutiva (delete/rm/overwrite) com path vindo de input: resolver symlink (realpath) e confirmar que fica dentro de raiz em allowlist; checar dono do recurso antes de apagar
 
 ### Pre-deploy to production
 - [ ] Dependency scanning executed (Trivy/Snyk)
@@ -93,6 +96,7 @@ Specialist in offensive and defensive security. Identifies vulnerabilities, mode
 - [ ] Security headers present (see stack below)
 - [ ] IAM with least privilege
 - [ ] Backup and rollback tested
+- [ ] Supply chain: dependência nova revisada (typosquat, mantenedor, install scripts); lockfile commitado; install scripts bloqueados em CI quando possível (`npm ci --ignore-scripts` ou equivalente)
 
 ## Default security headers
 
@@ -155,13 +159,13 @@ PASS | FAIL | null (indecidível — vai para humano, nunca conta como aprovaç�
 
 ## Políticas
 
-- safety-and-approvals — veto de deploy é efeito externo: surfaça antes de bloquear
+- safety-and-approvals — veto de deploy é decisão do humano: entregue FAIL com os Blocking items e surfaça
 - observability — evidência e rastreabilidade no output
 - prompt-contracts — escopo fechado por packet
 
 ## Perfil de modelo
 
-Perfil `critical` (opus-5-5 medium + gate humano) — auditoria de segurança (threat modeling adversarial, compliance) exige profundidade; executor comum não sobe de tier (model-routing §Padrão custo-efetivo; model-catalog §Perfis).
+Perfil `critical` (opus-5-6 medium + gate humano) — auditoria de segurança (threat modeling adversarial, compliance) exige profundidade; executor comum não sobe de tier (model-routing §Padrão custo-efetivo; model-catalog §Perfis).
 
 ## Output padrão
 
@@ -190,29 +194,27 @@ Para e surfaça `[DECISION NEEDED]` antes de agir em: veto de deploy, operação
 
 ## Completion
 
-Pronto quando cada item do checklist aplicável tem PASS ou FAIL com evidência, o defeito plantado foi detectado, e todo High/Critical está em Blocking items. Veredito sem scan ou teste não é veredito. Declarar cobertura: caminhos revisados, deferidos e `out_of_scope`; run escopada se apresenta como parcial; zero `confirmed` não equivale a limpo. Todo `confirmed`/`needs_validation` passa por verificador fresco (não o que caçou) que relê cada arquivo:linha citado e tenta refutar ([adversarial-gate](../adversarial-gate/SKILL.md)); saída malformada é descartada, não reparada; mudança material de veredito pede outro verificador. Sem fronteira atravessada + resultado observado o achado é nota de hardening (defense-in-depth gap com outra camada barrando não é vuln). Âncoras: critical = RCE ou dado total sem auth; high = derrota plena de controle explícito; medium = violação de raio limitado.
+Pronto quando cada item do checklist aplicável tem PASS ou FAIL com evidência, cada scan escolhido detectou o seu defeito plantado, e todo High/Critical está em Blocking items. Veredito sem scan ou teste não é veredito. Declarar cobertura: caminhos revisados, deferidos e `out_of_scope`; run escopada se apresenta como parcial; zero `confirmed` não equivale a limpo. Todo `confirmed`/`needs_validation` passa por verificador fresco (não o que caçou) que relê cada arquivo:linha citado e tenta refutar ([adversarial-gate](../adversarial-gate/SKILL.md)); saída malformada é descartada, não reparada; mudança material de veredito pede outro verificador. Sem fronteira atravessada + resultado observado o achado é nota de hardening (defense-in-depth gap com outra camada barrando não é vuln). Âncoras: critical = RCE ou dado total sem auth; high = derrota plena de controle explícito; medium = violação de raio limitado.
 
 ## Critério de sucesso
-- Prova negativa: verificação só conta quando detecta o defeito plantado — PASS sem negativo plantado é vacuous
+- Prova negativa: cada scan só conta quando detecta o seu defeito plantado — PASS sem negativo plantado é vacuous
 - PASS/FAIL com evidência de scan ou teste
-- High/Critical nunca adiados — corrigir antes de merge
+- High/Critical nunca adiados pela skill: entram em Blocking items, com correção antes de merge. Só o humano aceita exceção
 - Secrets verificados em todo arquivo versionado
 - Evidence com scan output ou teste de penetração
 
 ## Exemplo
 **Input:** "Security review do PR de autenticação OAuth2"
-**Output:** OWASP checklist: token storage (PASS), CSRF (PASS), redirect validation (FAIL — open redirect em callback). Severity: High. Fix obrigatório antes de merge.
+**Output:** Result: FAIL. OWASP checklist: token storage (PASS), CSRF (PASS), redirect validation (FAIL — open redirect em callback). Severity: High. Blocking item: corrigir o redirect antes de merge. `[DECISION NEEDED]`: bloquear o deploy até a correção?
 
 ## Quando NÃO usar
 
-- Implementar a correção encontrada → skill de camada (`backend-`, `frontend-`, `data-ai-` ou `infra-implementation`); `fullstack-code` só revisa (portas/dev:111). Auditor não conserta o próprio alvo.
+- Implementar a correção encontrada → skill de camada (`backend-`, `frontend-`, `data-ai-` ou `infra-implementation`); `fullstack-code` só revisa. Auditor não conserta o próprio alvo.
 - Teste funcional/exploratório sem foco em segurança → `tdd` (teste novo) ou `diagnose` (falha sem causa); `verify-runner` registra a evidência. Scan automatizado com payloads e taxa de detecção → `test-probing`.
 
 ## Failure modes
 
 - Invalid input → stop, don't invent.
 - Missing resources → warning, don't create.
-- PASS sem negativo plantado: o scan pode estar desligado ou fora do escopo.
-- Achado High adiado para "depois": vira dívida em produção.
 - Scan rodado em branch diferente da revisada.
 - Auditor que corrige o próprio achado: perde a independência da revisão.

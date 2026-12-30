@@ -6,11 +6,11 @@ kind: skill-proc
 resolver-status: exposed
 name: spec-lifecycle
 skill: spec-lifecycle
-version: 1.0
+version: 1.2
 author: Nexus Agent System
 tags: [spec, planning, tasks, implementation, spec-driven]
-updated: 2026-11-10
-description: "Use when: executar o ciclo completo de Spec-Driven Development: constitution → specify → clarify → plan → tasks → implement, garantindo que código emerja de especificações executáveis e não de vibe-coding. Diferente de [decisions](../decisions/SKILL.md) (registro pontual de decisão) — spec-lifecycle é o pipeline de spec→code."
+updated: 2026-12-22
+description: "Use when: executar o ciclo completo de Spec-Driven Development: constitution → specify → clarify → plan → tasks → implement, código emergindo de spec executável e não de vibe-coding. Registro pontual de decisão é `decisions`."
 consolidated-by: R3 (absorveu spec-verify, prd-grade, spec, verify como modos)
 reads: []
 writes: []
@@ -42,6 +42,8 @@ Executar o ciclo completo de Spec-Driven Development: constitution → specify �
 
 Disambiguation: `spec-lifecycle` governa o ciclo completo (spec → implement → verify); `spec-verify` é o MODO VERIFICAR (carregado por ela); `tdd` executa implementação test-first — lifecycle orquestra, modos executam. Spec pronta que vai para OUTRO modelo executar em ondas: `plan-handoff` escreve o plano e o contrato EXEC.
 
+Diferente de `decisions` (registro pontual de decisão), spec-lifecycle é o pipeline de spec para código. Não usar para código sem spec nem para spec já implementada.
+
 
 ## Condições de Ativação
 Ative esta skill quando:
@@ -64,7 +66,7 @@ Esta skill nao mantem pins locais por etapa.
 
 1. FASE 0: criar a constitution se não existir; depois dela, todas as fases a respeitam.
 2. FASE 1 e 1.5: specify (spec.md com acceptance criteria) e identificar test seams.
-3. FASE 2: clarify, resolvendo ambiguidades com o usuário antes da spec.
+3. FASE 2: clarify, resolvendo com o usuário as ambiguidades da spec antes do plano.
 4. FASE 3 e 4: plan e tasks, com tarefas mapeadas 1:1 para os acceptance criteria.
 5. FASE 5: implementar seguindo tasks.md, sem escopo novo sem atualizar a spec.
 6. FASE 6: verify-report.md checando cada acceptance criteria.
@@ -79,6 +81,8 @@ Esta skill nao mantem pins locais por etapa.
 - **Sintetizar conversa existente** (de to-spec): NÃO entrevistar se contexto já existe — sintetizar o que já foi discutido
 - Gere `.specify/specs/<id>-<feature>/spec.md` com: user stories, critérios de aceitação, restrições
 - Deixe em branco: stack, arquitetura, implementação
+- Fronteiras na spec (Always / Ask / Never): o que o executor sempre faz, o que pergunta antes, o que nunca faz
+- Mudança em feature já entregue (delta): não reescreva a spec original. Escreva `SPEC-<mudança>.md` só com o delta (o que muda, o que fica, critérios novos) e linke a spec base
 
 ### FASE 1.5 — Identify Test Seams
 
@@ -111,13 +115,21 @@ decisão que depende dele. Fonte: Octop.
   - Dependências explícitas (A → B → C)
   - Marcadores de paralelismo `[P]` onde aplicável
   - File paths exatos de destino
-  - Tasks de teste ANTES das tasks de implementação (TDD)
+  - Cada task é fatia vertical (tracer bullet): corta todas as camadas e responde "o que dá para demonstrar quando ela terminar?". Task por camada (só schema, só testes) é horizontal slicing e reprova. O teste de cada fatia nasce dentro dela, no loop da `tdd`.
+  - Prefactoring (mudança que facilita o resto) vem primeiro, em task própria.
+  - Refactor de raio largo usa expand–migrate–contract: expand adiciona a forma nova ao lado da velha; migrate move call sites em lotes, uma task por lote, bloqueada pelo expand; contract apaga a forma velha, bloqueada por todos os lotes.
+  - Cada critério de aceite nomeia a observação que o mostraria falso e falha no commit base. Critério já verdadeiro antes da task não mede nada.
+  - Divida a task se estimativa >~2h, se tiver >3 critérios de aceite ou se o título tiver "e" (duas entregas disfarçadas de uma)
   - Checkpoints de validação a cada user story
 - Salve em `tasks.md`
 
 ### FASE 5 — Implement
-- Valide pré-requisitos: constitution ✓, spec ✓, plan ✓, tasks ✓
-- Execute tasks em ordem respeitando dependências, no loop de [implement](../implement/SKILL.md) (TDD, typecheck, review)
+- Valide pré-requisitos: constitution ✓, spec ✓, plan ✓, tasks.md aprovado ✓. Sem os quatro, não escreva código
+- Execute tasks em ordem respeitando dependências, em fatias verticais: 1 teste → 1 impl, o teste de cada fatia no loop da `tdd`
+- Typecheck a cada 2-3 tasks; suíte completa 1× no final, zero regressões (regressão: corrige antes de prosseguir)
+- Commit atômico por fatia verde (teste + typecheck passando): cada commit é save point e `git revert <sha>` desfaz a fatia sozinho. Fatia incompleta que precisa entrar antes do fim fica atrás de flag desligada por default; a mensagem diz o porquê da fatia, não a lista de arquivos. Porquê: commit grande mistura fatias e transforma rollback em cirurgia manual
+- Review roda DEPOIS dos commits, contra o ponto onde a branch saiu (`code-review <base>`): ela compara `<base>...HEAD` e não vê mudança sem commit. Sem commit possível, passe o diff colado. Finding aceito vira fatia nova (teste + fix + commit), nunca amend silencioso
+- Nunca rode de novo o mesmo comando (teste, build, typecheck) sobre código que não mudou esperando resultado diferente; mude algo ou mude de hipótese
 - Ao final de cada user story: self-evaluate antes de avançar
 - Se uma task falhar 3x consecutivas: escale para o perfil de raciocínio mais forte da policy model-routing nessa task específica
 
@@ -151,25 +163,24 @@ decisão que depende dele. Fonte: Octop.
 
 ## Completion
 
-- [ ] Fase Clarify: ambiguidades resolvidas com usuário antes de spec
-- [ ] Fase Specify: spec.md com acceptance criteria + data-model + api-spec (se aplicável)
-- [ ] Fase Plan: tasks.md com tarefas que mapeiam 1:1 para acceptance criteria
+- [ ] Fase Specify: spec.md com acceptance criteria
+- [ ] Fase Clarify: ambiguidades resolvidas com o usuário e registradas em `## Clarifications` antes do plano
+- [ ] Fase Plan: plan.md + data-model.md + api-spec.json (se aplicável)
+- [ ] Fase Tasks: tasks.md com tarefas que mapeiam 1:1 para acceptance criteria
 - [ ] Fase Implement: código segue tasks.md (sem escopo expandido sem update)
 - [ ] Fase Verify: verify-report.md com cada acceptance criteria checado
 - [ ] Estrutura .specify/ criada com memory/constitution.md
 
 ## Failure modes
 
-- **Skip Clarify**: pular direto para Specify → ambiguidade vira bug na implementação
+- **Skip Clarify**: ir da spec direto para o Plan → ambiguidade vira bug na implementação
 - **Code before tasks**: escrever código antes de tasks.md aprovado → sem plano, escopo creep
 - **Constitution drift**: modificar constitution.md durante feature → abrir issue separada
 
 ---
 
 ## Restrições
-- NUNCA pule a fase Clarify — ambiguidade na spec vira bug na implementação
-- NUNCA escreva código antes de ter tasks.md aprovado
-- NUNCA modifique constitution.md durante uma feature — abra issue separada
+- A aprovação da spec é humana e vem numa mensagem seguinte à que a escreveu: quem redige não vê a própria lacuna.
 
 ---
 

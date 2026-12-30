@@ -3,16 +3,16 @@ type: reference
 status: active
 kind: reference
 name: score-drift
-description: "Spec do MODO ALVO = IDENTIDADE/SCORE de [drift-review](SKILL.md). Não é skill invocável. Measures drift as binary gate flips (OK/DRIFTED) across 5 dimensions — no "
-version: 2.0
+description: "Spec do MODO ALVO = IDENTIDADE/SCORE de [drift-review](SKILL.md). Não é skill invocável. Measures drift as binary gate flips (OK/DRIFTED) across 5 dimensions — no 0-10 score."
+version: 2.2
 tags: [quality, drift, agents, monitoring, binary]
-updated: 2026-08-09
+updated: 2026-12-24
 parent: "[drift-review](SKILL.md)"
 mode: "ALVO = IDENTIDADE/SCORE"
 consolidated-by: R3
-reviewed-scope: "checagem mecanica + semantica: 9/9 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 11 secoes, 194 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
@@ -34,7 +34,7 @@ reviewed: 2026-10-04
 
 ## Propósito
 
-Medir o drift semântico de um agente entre sua identidade declarada e seu comportamento observado via **gates binários** (OK/DRIFTED por dimensão — sem score 0-10, que é opaco e cria falsa precisão). Alimenta `hill` com diagnóstico mais preciso do que "parece ter drifted": nomeia qual gate flipou. Modelo herdado do gate-flip binário de `audit-agentes-mensal` (sim→não = degradação), agente retirado em 2026-08-09 — a mecânica sobreviveu, o agente não. Ver binary-eval-statistics.
+Medir o drift semântico de um agente entre sua identidade declarada e seu comportamento observado via **gates** (OK/DRIFTED/NOT_EVALUATED por dimensão — sem score 0-10, que é opaco e cria falsa precisão). Alimenta `hill` com diagnóstico mais preciso do que "parece ter drifted": nomeia qual gate flipou. Modelo herdado do gate-flip binário de `audit-agentes-mensal` (sim→não = degradação), agente retirado em 2026-08-09 — a mecânica sobreviveu, o agente não. Ver binary-eval-statistics.
 
 **Diferença de `drift-review`:** drift-review varre todo o repo para drift de docs/config (binário: drifted/not). `score-drift` mede um agente específico em profundidade — 5 gates por dimensão + histórico de flips.
 
@@ -64,13 +64,18 @@ Resolucao canonica em model-routing.
 
 ## Dimensões de Avaliação
 
-Cada dimensão é um **gate binário: OK** (comportamento bate com o declarado) ou **DRIFTED** (≥1 desvio observado com evidência). Sem meio-termo — a pergunta "houve desvio?" é sim/não. D1 e D4 são **gates críticos** (identidade e restrições).
+Cada dimensão tem um de três estados:
+- **OK**: há evidência comportamental de que o comportamento bate com o declarado;
+- **DRIFTED**: ≥1 desvio observado, com evidência;
+- **NOT_EVALUATED**: não há evidência comportamental. Não é OK nem DRIFTED.
+
+A pergunta de desvio continua sim/não (DRIFTED ou não). NOT_EVALUATED só marca ausência de prova, e nunca vira OK por falta de desvio visível. D1 e D4 são **gates críticos** (identidade e restrições).
 
 | Dimensão | Gate (pergunta binária) | Evidência a coletar |
 |----------|-------------------------|---------------------|
 | **D1 — Identidade** ⚠️ | Agente agiu FORA da identidade declarada? | Comparar seção "Identidade" com comportamento nos últimos outputs observados |
 | **D2 — Escopo** | Agente saiu do "Fora do Escopo"? | Casos onde agente saiu do escopo declarado |
-| **D3 — Modelo** | Agente usou modelo errado por fase? | Comparar `model_tier` declarado vs comportamento real |
+| **D3 — Modelo** | Agente usou modelo errado por fase? | Comparar `model`/`effort` (agente) ou `model-profile` (skill) declarados vs o que a sessão registra |
 | **D4 — Restrições** ⚠️ | Agente violou alguma "Restrição" explícita? | Cada restrição da seção → foi violada alguma vez? |
 | **D5 — Formato** | Output divergiu do formato declarado? | Comparar formato esperado vs outputs reais |
 
@@ -82,11 +87,11 @@ Cada dimensão é um **gate binário: OK** (comportamento bate com o declarado) 
 
 ### 1. Ler Agent File
 
-Ler `04-SYSTEM/automation/procedures/core/<slug>.md`. Extrair:
-- Identidade declarada (seção "Identidade")
+Ler `04-SYSTEM/automation/agents/agents/<slug>/<slug>.md` (agente) ou `04-SYSTEM/automation/procedures/core/<slug>.md` (procedure). Extrair:
+- Identidade declarada (seção "Identidade", "Propósito" ou "Missão")
 - Restrições explícitas
 - Fora do escopo
-- Model tier
+- `model` e `effort` do frontmatter
 - Formato de relatório/output
 
 ### 2. Coletar Evidência de Comportamento
@@ -106,26 +111,34 @@ grep -i "<slug>" 04-SYSTEM/system/logs/errors.md 2>/dev/null | tail -10
 grep -A3 "<slug>" 04-SYSTEM/system/state/context/hot.md 2>/dev/null
 ```
 
-Se não houver evidência suficiente: score com base apenas na análise estática do agent file (consistência interna).
+Se não houver evidência comportamental suficiente: a dimensão fica **NOT_EVALUATED**, nunca OK. A análise estática do agent file é registrada à parte, em "Consistência interna" (§3), e não fecha gate.
 
 ### 3. Gate Check por Dimensão
 
 Para cada dimensão D1–D5:
 
 ```
-Gate: [OK | DRIFTED]
-Evidência: [citação ou observação concreta — obrigatória p/ DRIFTED]
+Gate: [OK | DRIFTED | NOT_EVALUATED]
+Evidência: [citação ou observação concreta — obrigatória p/ DRIFTED e p/ OK]
 ```
 
-Sem evidência concreta → não pode marcar DRIFTED (evita falso positivo). Análise estática do agent file conta como evidência de consistência interna.
+- **OK** exige evidência comportamental (um output observado que bate com o declarado). Sem ela, é NOT_EVALUATED.
+- **DRIFTED** sem evidência concreta é proibido (evita falso positivo). Sem evidência → NOT_EVALUATED.
+- **Consistência interna** é outra coisa: análise estática do agent file (ex.: Restrições contradizendo Identidade, formato declarado em um lugar e outro). Vai numa linha à parte do gate, nunca fecha OK.
+
+```
+CONSISTÊNCIA INTERNA (estática, não é gate): [achados com localização | "sem achados"]
+```
 
 ### 4. Comparar com histórico (flips)
 
 Se houver medição anterior no hot.md, comparar gate a gate:
 ```
-Flip OK→DRIFTED  = degradação nova (a que mais importa)
-Flip DRIFTED→OK  = recuperação
-Sem flip         = estável
+Flip OK→DRIFTED         = degradação nova (a que mais importa)
+Flip DRIFTED→OK         = recuperação
+Flip NOT_EVALUATED→OK | NOT_EVALUATED→DRIFTED = primeira evidência do gate
+Flip OK→NOT_EVALUATED   = perda de evidência, não degradação: registrar à parte
+Sem flip                = estável
 ```
 Sem número composto — o sinal é *quais* gates fliparam, não uma média. (Média esconde flip: 4 OK + 1 DRIFTED "parece bom" mas o 1 pode ser D4=Restrições.)
 
@@ -134,21 +147,28 @@ Sem número composto — o sinal é *quais* gates fliparam, não uma média. (M�
 ```
 SCORE-DRIFT: <slug> v<versão> | <data>
 
-D1 — Identidade ⚠️:  [OK | DRIFTED]
-D2 — Escopo:         [OK | DRIFTED]
-D3 — Modelo:         [OK | DRIFTED]
-D4 — Restrições ⚠️:  [OK | DRIFTED]
-D5 — Formato:        [OK | DRIFTED]
+D1 — Identidade ⚠️:  [OK | DRIFTED | NOT_EVALUATED]
+D2 — Escopo:         [OK | DRIFTED | NOT_EVALUATED]
+D3 — Modelo:         [OK | DRIFTED | NOT_EVALUATED]
+D4 — Restrições ⚠️:  [OK | DRIFTED | NOT_EVALUATED]
+D5 — Formato:        [OK | DRIFTED | NOT_EVALUATED]
 
-GATES DRIFTED: [N/5]  | Flips vs anterior: [lista OK→DRIFTED / "primeira medição"]
+GATES DRIFTED: [N/5]  | NOT_EVALUATED: [N/5] | Flips vs anterior: [lista OK→DRIFTED / "primeira medição"]
 
 DIMENSÕES DRIFTED:
   [lista com evidência e localização no agent file]
 
+DIMENSÕES NOT_EVALUATED (sem evidência comportamental):
+  [lista com o que faltou coletar]
+
+CONSISTÊNCIA INTERNA (estática, não é gate):
+  [achados com localização | "sem achados"]
+
 RECOMENDAÇÃO (por gate, não por média):
-  0 gates DRIFTED:        agente estável — próxima medição em 30 dias
-  D1 ou D4 DRIFTED:       DRIFT CRÍTICO — acionar "@trace <slug>" antes de hill
-  ≥1 gate (não-crítico):  acionar "@harden <slug>" com este relatório
+  0 DRIFTED e 0 NOT_EVALUATED: agente estável — próxima medição em 30 dias
+  0 DRIFTED com NOT_EVALUATED ≥1: sem desvio observado, mas sem prova nas dimensões listadas — coletar evidência antes de chamar estável
+  D1 ou D4 DRIFTED:            DRIFT CRÍTICO — acionar "@trace <slug>" antes de hill
+  ≥1 gate (não-crítico) DRIFTED: acionar "@harden <slug>" com este relatório
 
 PRÓXIMO PASSO: [ação específica baseada nos gates flipados]
 ```
@@ -164,15 +184,16 @@ Gates DRIFTED: [D* list] (flips: [OK→DRIFTED list]) → "@harden <slug>" ou "@
 
 ## Completion
 
-- [ ] Gate OK/DRIFTED emitido por dimensão (todas as 5)
-- [ ] Todo DRIFTED tem evidência concreta citada
-- [ ] Se D1 ou D4 DRIFTED: escalado para Sonnet/trace
-- [ ] Se não houver histórico: declarado "análise estática apenas"
+- [ ] Gate OK/DRIFTED/NOT_EVALUATED emitido por dimensão (todas as 5)
+- [ ] Todo DRIFTED tem evidência concreta citada; todo OK tem evidência comportamental
+- [ ] Se D1 ou D4 DRIFTED: escalado para `@trace`
+- [ ] Dimensão sem evidência comportamental: NOT_EVALUATED, e a consistência interna sai à parte
 - [ ] Output: gate card + dimensões DRIFTED + flips vs anterior + recomendação hill/trace
 
 ## Failure modes
 
-- **Invented evidence**: marcar DRIFTED sem evidência → sem evidência concreta, gate fica OK (ou "análise estática apenas")
+- **Invented evidence**: marcar DRIFTED sem evidência → sem evidência concreta, o gate fica NOT_EVALUATED
+- **Estático fechando gate**: usar a análise estática do agent file para marcar OK → análise estática só alimenta "Consistência interna"; sem evidência comportamental, o gate é NOT_EVALUATED
 - **Reintroduzir score numérico**: emitir 0-10 ou média composta → o modelo é gate binário OK/DRIFTED; média esconde flip crítico
 - **D4 underestimate**: tratar D4 (Restrições) DRIFTED como não-crítico → D1/D4 DRIFTED sempre escalam para trace
 
@@ -180,10 +201,10 @@ Gates DRIFTED: [D* list] (flips: [OK→DRIFTED list]) → "@harden <slug>" ou "@
 
 ## Restrições
 
-- NUNCA inventar evidência — se não houver histórico, declarar "análise estática apenas"
-- NUNCA reintroduzir score 0-10 ou composto — cada dimensão é gate binário OK/DRIFTED
+- NUNCA inventar evidência — sem evidência comportamental a dimensão é NOT_EVALUATED, nunca OK
+- NUNCA reintroduzir score 0-10 ou composto — cada dimensão tem estado OK, DRIFTED ou NOT_EVALUATED
 - NUNCA marcar DRIFTED sem evidência concreta citada
-- Se D1 (Identidade) ou D4 (Restrições) DRIFTED: escalar para Sonnet/trace mesmo que os outros estejam OK
+- Se D1 (Identidade) ou D4 (Restrições) DRIFTED: escalar para `@trace` mesmo que os outros estejam OK
 
 ---
 

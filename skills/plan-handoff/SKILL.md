@@ -9,7 +9,7 @@ skill: plan-handoff
 version: 1
 trigger: /plan-handoff [tarefa] [orquestrador=<modelo>] [executor=<modelo>]
 effort: medium
-description: "Use when: escrever plano detalhado em ondas para OUTRO modelo executar — orquestrador e executor nomeados, tabela de conflitos (se X, faça Y; senão pare), contrato EXEC spec por onda e formato exato do relatório que o orquestrador valida sem confiar no executor. Desafiar o plano antes é grill-me; paralelizar domínios na sessão é subagent-team; loop longo autônomo é autonomous-loop; spec de feature de código multi-sessão é spec-lifecycle."
+description: "Use when: escrever plano em ondas para OUTRO modelo executar — orquestrador e executor nomeados, tabela de conflitos (se X, faça Y; senão pare), contrato EXEC por onda e relatório que o orquestrador valida. Desafiar plano é `grill-me`; loop autônomo é `autonomous-loop`."
 tags:
   - planning
   - handoff
@@ -18,7 +18,7 @@ tags:
   - exec-spec
   - delegation
 created: 2026-10-03
-updated: 2026-10-11
+updated: 2026-12-27
 consumes:
   - prompt-contracts
   - loop-engineering
@@ -52,9 +52,9 @@ triggers:
     - tarefa que eu mesmo executo nesta sessão em <30 min
     - desafiar ou questionar um plano (grill-me)
     - executar um plano já escrito
-reviewed-scope: "checagem mecanica apos 4 edicoes (saida 07-QUEUE, gate de manifest, prova de conservacao, specs gravados): 10/10 wikilinks resolvem; skill-lint GREEN; kind=skill-proc, 16 secoes, 281 linhas. Sem varredura R12 nem eval novo"
-reviewed-by: claude-sonnet-5-5 (sessao 2026-10-11, revisao mecanica)
-reviewed: 2026-10-11
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W11); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 
 # Skill: plan-handoff
@@ -72,7 +72,7 @@ comandos que o orquestrador roda por conta própria.
 ## Quando NÃO usar
 
 - **Você mesmo executa, em menos de 30 min** — escrever plano custa mais que fazer.
-- **Ainda não está decidido o quê fazer** — `grill-me` (ou `office-hours`) primeiro.
+- **Ainda não está decidido o quê fazer** — `grill-me` (ideia sem plano: MODO OFFICE-HOURS) primeiro.
   Plano sobre premissa falsa só delega o erro.
 - **Feature de código multi-sessão com spec formal** — `spec-lifecycle`; esta skill
   pode gerar o plano de execução depois que a spec existir.
@@ -83,13 +83,15 @@ comandos que o orquestrador roda por conta própria.
 Disambiguation: `plan-handoff` escreve e contrata; `subagent-team` e
 `autonomous-loop` executam; `adversarial-gate` valida cada onda concluída.
 
+O formato exato do relatório, que o orquestrador valida sem confiar no executor, fica no contrato da onda.
+
 ## Entradas
 
 | Campo | Obrigatório | Default se ausente |
 |---|---|---|
 | tarefa | sim | — |
 | orquestrador | não | perfil `orchestrator` no model-router (hoje sonnet·medium); quem escreve o plano usa o perfil `planner` (hoje opus·medium) |
-| executor | não | executor mais barato que cumpre o critério. Mecânico: haiku·low ou sonnet·low. Julgamento: não delegar. |
+| executor | não | executor mais barato que cumpre o critério. Mecânico: perfil `executor` (hoje haiku·low). Julgamento: não delegar. |
 | escopo de escrita | não | inferido da tarefa e declarado no plano como suposição |
 
 Modelo e effort vêm de
@@ -185,6 +187,9 @@ RELATÓRIO — obrigatório, um JSON por onda, em <dir>/W<n>.exec-report.json
 - deviations[]: todo passo feito diferente do plano (step, what, why).
 - assumptions[]: toda escolha entre duas leituras possíveis.
 - conflicts_hit[]: todo conflito da tabela que ocorreu e a ação tomada.
+- decisions[] (obrigatório, `[]` se não houve nenhuma): toda decisão de gosto ou design que não estava no pedido,
+  com `options_considered` (as outras opções consideradas). Lista mantida durante o
+  trabalho, não reconstruída no fim.
 - blocker: erro exato (uma linha) ou null.
 - next_planner_action: accept só se status=success e deviations vazio.
 Não escreva prosa fora do JSON. Não resuma o que deu certo: a evidência mostra.
@@ -205,6 +210,8 @@ primeiro**:
    `files_allow`. Path fora da lista é violação. Path ausente de `files_touched` é relatório falso.
 4. Ler `deviations` e `assumptions`. Toda suposição que muda efeito sobe para decisão.
 5. Onda de risco médio ou alto: rodar `adversarial-gate` antes de aceitar.
+6. Repassar `decisions[]` ao humano: a lista inteira, sem resumir, com as
+   `options_considered` de cada item.
 
 Decisão por `next_planner_action` real, recalculada pelo orquestrador:
 

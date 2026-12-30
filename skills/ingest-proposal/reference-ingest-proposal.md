@@ -4,17 +4,20 @@ parent: "[ingest-proposal](SKILL.md)"
 kind: reference
 name: reference-ingest-proposal
 type: skill-reference
-reviewed-scope: "W3c 2026-10-10: poda de 2 pitfalls cobertos (daily-scan, ingest-verify C2/C8), 1 coberto por teste (manifest key) e historico; templates e comandos intactos"
-reviewed-by: claude-opus-5
-reviewed: 2026-09-20
-updated: 2026-09-17
+reviewed-scope: "2026-12-24: conferido contra pipeline-f2-run.py, f2-materialize.py e a skill-mae. Todo o procedimento e' historico: os headings dos templates divergem de DOC_HEADINGS, e os blocos que gravavam manifest via jq e moviam para archive contradiziam forbidden_effects; os dois blocos sairam. Os templates ficam so' como referencia de leitura"
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
+updated: 2026-12-24
 ---
+
+> **Histórico. Não execute.** O F2 vivo é `04-SYSTEM/scripts/pipeline-f2-run.py` (headings em
+> `DOC_HEADINGS`) e quem grava página, manifest e archive é `04-SYSTEM/scripts/f2-materialize.py`,
+> disparado pelo Nexus. Onde esta página divergir dos scripts, os scripts valem.
 
 ## Contents
 
 - Templates (F2.3a / F2.3b)
-- Comandos de Execução
-- Pitfalls (runs 2026-06-23/24)
+- Comandos de Execução (históricos)
 
 ## Templates
 
@@ -44,15 +47,6 @@ tags: [<category>]
 ## Key insights
 <Todos os insights relevantes — sem cap de número>
 
-
-## Self-Improvement
-
-Após cada execução com output significativo:
-1. Se usuário corrigir output → `/meta-learn` extrai princípio (não regra)
-2. Se padrão recorrente de erro (≥2×) → flag para `hill-climb` com contexto
-3. Lições append em `06-GENERATED/tasks/lessons.md` (formato: `- YYYY-MM-DD: [<slug>] <observação>`)
-
-> Ver: [meta-learn](../evolve/meta-learn.md) · [hill-climb](../hill-climb/SKILL.md) · autoresearch-loop
 ## Exemplos e evidências
 <Dados concretos, casos, benchmarks, citações>
 
@@ -110,7 +104,7 @@ fiap_fase: <Fase N — Nome>
 - fiap-<fase-slug>
 ```
 
-## Comandos de Execução
+## Comandos de Execução (históricos)
 
 ### Bash — Classificação + snippet
 
@@ -162,65 +156,9 @@ Por categoria (perfil `untrusted-ingest`, HR1):
 - `articles/ai-agents/concurso` → template F2.3a
 - `fiap` → template F2.3b
 
-### Bash — Manifest append (atômico)
+### Manifest e archive
 
-**Dedup-gap fix (v1.4.0):** manifest key DEVE ser o basename exato do arquivo
-em Clippings/ (com extensão `.md`). Isto alinha com F1.0b scan que procura por
-`"basename"` (com aspas coladas). Antes usava `jq --arg k "$bn"` onde `$bn`
-vinha de `basename "$f"` (com extensão) mas F1.0b grep procurava sem extensão
-— mismatch causava falsos positivos (19/19 em 2026-06-17).
-
-```bash
-while IFS='|' read -r f slug category interest; do
-  bn=$(basename "$f")  # EX: "The Log Is the Agent.md" — COM extensão
-  bn_noext="${bn%.*}"   # "The Log Is the Agent" — sem extensão (fallback)
-  _hash=$(md5 -q "$f" 2>/dev/null || md5sum "$f" | cut -d' ' -f1)
-  case "$category" in
-    fiap) _dir="02-AREAS/fiap/sources" ;;
-    concurso) _dir="02-AREAS/concurso/sources" ;;
-    *) _dir="03-RESOURCES/sources" ;;
-  esac
-  _page="${_dir}/${slug}.md"
-
-  # Registra AMBAS as variantes de key (com e sem extensão) para máxima
-  # compatibilidade com F1.0b grep (que testa múltiplos formatos)
-  jq --arg k "$bn" --arg k2 "$bn_noext" --arg h "$_hash" --arg d "$(date -I)" \
-     --arg c "$category" --arg p "$_page" --arg i "${interest:-core}" \
-     '.sources[$k] = {hash: $h, ingested_at: $d, category: $c, interest: $i, pages_created: [$p]}
-    | .sources[$k2] = {hash: $h, ingested_at: $d, category: $c, interest: $i, pages_created: [$p], alias_of: $k}' \
-     .raw/.manifest.json > /tmp/manifest.tmp && mv /tmp/manifest.tmp .raw/.manifest.json
-done < /tmp/classify.txt
-```
-
-### Bash — Mover approved para archive
-
-Só approved chega ao ingest (disapproved já foi movido pela triagem). Após ingest completo:
-
-```bash
-ARCH="08-ARCHIVE/approved/$(date -I)"; mkdir -p "$ARCH"
-while IFS='|' read -r f interest domain; do
-  [[ -z "$f" ]] && continue
-  mv "$f" "$ARCH/" 2>/dev/null && echo "→ approved ($interest): $(basename "$f")"
-done < /tmp/candidates_aprovados.txt
-```
-
-## Pitfall: Subagent manifest update failure — 2026-06-24
-
-**Sintoma**: subagente reportou "manifest updated with 80 entries" mas verificação
-mostrou 0 entries novas para aquele batch.
-
-**Causa**: subagente pode ter falhado ao executar jq/Python sem reportar erro,
-ou usado campo de data diferente (`ingested` vs `ingested_at`).
-
-**Fix**: orquestrador deve validar manifest após cada subagente completar:
-```python
-today_count = sum(1 for k,v in manifest['sources'].items()
-                  if isinstance(v,dict) and v.get('ingested_at') == TODAY)
-if today_count < expected:
-    # Run fix script to add missing entries
-```
-
-**Prevenção**: instructions do subagente devem incluir: (1) usar `ingested_at` como
-field name, (2) key = basename only (não path), (3) ambos variantes com e sem .md.
+Os blocos que gravavam `.raw/.manifest.json` via `jq` e moviam approved com `mv` saíram em 2026-12-24:
+escrever fora do `f2-materialize.py` pula o preflight, o journal e o rollback dele.
 
 Histórico de versões: `git log` deste arquivo.

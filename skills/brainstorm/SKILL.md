@@ -11,7 +11,7 @@ trigger: ['/brainstorm [questão]', '@brainstorm [questão]', 'que opções exis
 effort: medium
 tags: [reasoning, divergence, ideation, option-generation]
 created: 2026-08-18
-updated: 2026-10-25
+updated: 2026-12-22
 owner: nexus
 description: "Use when: /brainstorm [questão] · que opções existem · o espaço de solução parece ter só uma saída — gera opções deliberadamente divergentes antes de qualquer avaliação, com operadores de variação forçada e proibição de convergir. Entrega um leque; quem decide é council/debate."
 consumes: []
@@ -34,7 +34,7 @@ triggers:
     - "escolher entre opções já listadas"
 reviewed: 2026-10-25
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
-reviewed-scope: "Revisao 2026-10-25: debate e heavy-think corrigidos para modos de council (nao sao skills); triggers alinhados (leading word, negativo sem auto-disparo); excecao de espaco estreito explicita; restricoes ausentes viram suposicao declarada (casa com evals.json caso 2). NAO conferido: skill-trigger-eval nao re-rodado apos a mudanca; reciprocidade council/office-hours -> brainstorm nao adicionada."
+reviewed-scope: "Revisao 2026-10-25: debate e heavy-think corrigidos para modos de council (nao sao skills); triggers alinhados (leading word, negativo sem auto-disparo); excecao de espaco estreito explicita; restricoes ausentes viram suposicao declarada (casa com evals.json caso 2). NAO conferido: skill-trigger-eval nao re-rodado apos a mudanca; reciprocidade council/office-hours -> brainstorm nao adicionada.; 2026-11-15 refino Every: ponteiro para bakeoff em Quando NÃO usar, aguarda shield"
 ---
 # Skill: Brainstorm
 
@@ -61,6 +61,7 @@ opções.
   resolve trajetórias; `prototype` responde pergunta de design construindo.
 - **Espaço de solução genuinamente estreito** (uma API, um formato obrigatório) —
   forçar 8 opções ali produz ruído. Diga que é estreito e pare: este é o único resultado que dispensa o verifier (≥8 geradas, ≥3 sobreviventes).
+- Desenvolver e comparar as opções → [bakeoff](../bakeoff/SKILL.md).
 
 Disambiguation: `brainstorm` **abre** o espaço · `council` **decide** dentro dele ·
 council MODO DEBATE decide entre 2 · `pre-mortem` ataca um plano já escolhido ·
@@ -94,7 +95,7 @@ Gere **≥8 opções** rápidas, sem filtro, sem justificativa. Uma linha cada.
 Inclua deliberadamente a opção óbvia e a opção "não fazer nada" — as duas são
 baseline, não candidatas de honra.
 
-Regra: nenhuma avaliação nesta fase. Nem "essa é boa". Avaliar cedo mata a cauda.
+Regra: nenhuma avaliação antes da Fase 4, nem "essa é boa". Avaliar cedo mata a cauda, e a skill falha em silêncio.
 
 ### Fase 2 — Variação forçada
 
@@ -134,6 +135,7 @@ Para cada sobrevivente, uma linha:
 Nomeie explicitamente o próximo passo: `council` (múltiplas dimensões),
 council MODO DEBATE (afunilou em 2), `prototype` (a dúvida é de design e um descartável
 resolve), ou decisão direta (reversível e barata).
+Handoff é uma linha: destino e porquê. Não sugira combinação, ordem nem primeiro passo; isso já é escolher.
 
 ---
 
@@ -159,17 +161,14 @@ Deslocamento: [o que mudou, ou "nenhum"]
 | Opção | Aposta | Custo se errado | Teste mais barato |
 
 ━━━ HANDOFF ━━━
-→ [council | council-debate | prototype | decidir direto] porque [1 linha]
+→ [council | council MODO DEBATE | prototype | decidir direto] porque [1 linha]
 ```
 
 ---
 
 ## Restrições
 
-- **Nunca avaliar antes da Fase 4.** Julgamento precoce colapsa o leque; é o
-  único jeito conhecido de esta skill falhar em silêncio.
-- **Nunca entregar recomendação.** Brainstorm que recomenda virou council ruim.
-- **Nunca contar variações de redação como opções** — Fase 3 existe pra isso.
+- **Entregue o leque, sem recomendação.** Brainstorm que recomenda virou council ruim.
 - **Espaço estreito é resultado válido.** Dizer "só há 2 caminhos reais e aqui
   está por quê" vale mais que 8 opções infladas.
 - Opção que viola restrição **dura** sai; que viola restrição **assumida** fica

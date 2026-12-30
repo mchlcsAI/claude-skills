@@ -3,12 +3,12 @@ name: fullstack-code-query-review
 kind: reference
 type: skill
 status: active
-parent: 04-SYSTEM/automation/skills/dev/fullstack-code/SKILL
+parent: 04-SYSTEM/automation/skills/dev/fullstack-code/SKILL.md
 created: 2026-10-10
-updated: 2026-10-10
-reviewed: 2026-10-11
-reviewed-by: claude-sonnet-5-5
-reviewed-scope: "Lido inteiro em 2026-10-11 (W3 do plano drift-reorg-skills). Wikilinks e paths citados conferidos no disco por script. Afirmacoes tecnicas de SQL (RLS, auth.role(), CTE materializada em PostgreSQL <=12) lidas, nao verificadas contra documentacao."
+updated: 2026-12-24
+reviewed: 2026-12-24
+reviewed-by: claude-opus-5-6
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W11); sem segundo revisor. CTE conferida na doc do PostgreSQL 12, RLS e auth.role() na do Supabase; as demais afirmações de SQL não foram conferidas em doc."
 ---
 
 # DB Query Review — referência de fullstack-code
@@ -27,7 +27,7 @@ Check:
 - **Partial indexes** — índice que cobre subset da query mas não a condição principal
 - **SELECT \*** — ler todas as colunas quando precisa de 2-3 (waste de I/O + memory)
 - **OR conditions** — `WHERE a = 1 OR b = 2` impede uso de índice composto → UNION ALL ou índices separados
-- **LIKE com prefixo wildcard** — `LIKE '%term%'` não usa índice (full scan); `LIKE 'term%'` usa
+- **LIKE com prefixo wildcard** — `LIKE '%term%'` não usa índice (full scan); `LIKE 'term%'` usa (no PostgreSQL, só com collation C ou índice `text_pattern_ops`)
 
 ### FASE Q2 — Connection Management [CRITICAL] *(deep)*
 
@@ -41,18 +41,18 @@ Check:
 
 Check:
 - **RLS policies** — tabela com dados de usuário sem Row-Level Security → qualquer query acessa todos os rows
-- **SECURITY DEFINER** — função com `SECURITY DEFINER` bypassa RLS — verificar se necessário e se grants são mínimos
+- **SECURITY DEFINER** — função roda com os privilégios do dono e pula RLS quando o dono pode (superuser, `BYPASSRLS` ou dono da tabela) — verificar se é necessária, se grants são mínimos e se fixa `search_path`
 - **BOLA/IDOR** — query que acessa objeto por ID sem verificar ownership (`SELECT * FROM orders WHERE id = ?` sem `AND user_id = ?`)
 - **SQL injection** — query construída por concatenação de string em vez de parameterized query
-- **auth.role() deprecation** — uso de `auth.role()` (deprecated) em vez de `auth.uid()`
+- **auth.role() deprecation** — uso de `auth.role()` (Supabase, deprecated) em vez da cláusula `TO authenticated` na policy; ownership continua em `USING`, com `auth.uid()`
 
 ### FASE Q4 — Schema Design [HIGH] *(deep)*
 
 Check:
 - **Normalization level** — 3NF violado sem justificativa (denormalização para performance é OK se documentada)
-- **Foreign key without index** — FK sem índice na coluna referenciada → join lento
+- **Foreign key without index** — FK sem índice na coluna que referencia (a referenciada já tem índice único) → join lento e scan a cada `DELETE` ou `UPDATE` no pai
 - **Enum vs lookup table** — enum para valores que mudam frequentemente (migration cara) vs lookup table
-- **UUID vs SERIAL** — UUID como PK sem índice → insert mais lento que SERIAL
+- **UUID vs SERIAL** — UUIDv4 aleatório como PK espalha os inserts pelo índice → insert mais lento que SERIAL ou UUIDv7, que crescem em ordem
 
 ### FASE Q5 — Concurrency & Locking [MEDIUM-HIGH] *(deep)*
 
@@ -74,14 +74,14 @@ Check:
 
 Check:
 - **Missing EXPLAIN** — query crítica sem verificação de query plan (não sabe se usa índice)
-- **No slow query log** — threshold de slow query não configurado (pg_stat_statements)
-- **Blind spots** — tabelas críticas sem índice de monitoramento
+- **No slow query log** — sem limiar de slow query (`log_min_duration_statement`) nem estatística agregada (`pg_stat_statements`)
+- **Blind spots** — tabelas críticas fora do monitoramento
 - **No query timeout** — query sem `SET statement_timeout` → pode rodar indefinidamente
 
 ### FASE Q8 — Advanced Features [LOW] *(deep)*
 
 Check:
-- **CTE vs subquery** — CTE materializada quando subquery inline seria mais eficiente (PostgreSQL ≤12)
+- **CTE vs subquery** — CTE materializada quando subquery inline seria mais eficiente (PostgreSQL até 11: sempre; desde 12: só se citada mais de uma vez, recursiva, com efeito colateral ou com `MATERIALIZED`)
 - **Window functions** — window function usada onde aggregate simples suffice
 - **JSONB vs columns** — JSONB para dados que são queried frequentemente (sem índice GIN) → columns
 - **Materialized views** — materialized view sem refresh strategy → dados stale

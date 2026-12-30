@@ -20,9 +20,9 @@ verifier:
 parent: 04-SYSTEM/automation/skills/meta/writing-for-agents/SKILL.md
 mode: "CLARIFICAR"
 consolidated-by: orphan-audit-2026-10-05
-reviewed-scope: "checagem mecanica + semantica: 0/0 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 6 secoes, 80 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 
 # Skill: Wait What

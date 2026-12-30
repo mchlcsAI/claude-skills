@@ -6,13 +6,13 @@ version: "1.0.0"
 kind: skill-proc
 resolver-status: exposed
 name: diagram-build
-description: Create professional architecture, workflow, sequence, data-flow, and lifecycle/state diagrams as standalone HTML files with SVG graphics, a built-in dark/light theme toggle, and one-click export to PNG / JPEG / WebP / SVG. Accepts plain-language descriptions or pasted Mermaid code (flowchart, sequenceDiagram, stateDiagram) and lays the diagram out from scratch in diagram-build style. Use when the user asks for system architecture diagrams, infrastructure diagrams, security diagrams, network topology, technical workflows, approval flows, runbooks, CI/CD flows, API call sequences, request lifecycles, data pipelines, PII boundaries, data lineage, state machines, lifecycle diagrams, or asks to convert/beautify a Mermaid diagram.
+description: "Use when: user asks for architecture, infrastructure, security, network, workflow, approval, CI/CD, API sequence, request lifecycle, data pipeline, PII/lineage or state-machine diagrams, or to beautify Mermaid. Outputs standalone HTML/SVG with export. Simple Mermaid in a note needs no skill; UI mockup is `visual-design`."
 license: MIT
 metadata:
   version: "2.6"
   author: tt-a1i
   based_on: Cocoon-AI/architecture-diagram-generator (MIT, v1.0)
-updated: 2026-09-24
+updated: 2026-12-22
 reads: []
 writes: []
 triggers:
@@ -22,13 +22,13 @@ triggers:
     - "data-flow ou state diagram standalone"
   negative:
     - "texto simples basta"
-    - "diagrama em imagem estática"
+    - "Mermaid inline numa nota basta"
 
-reviewed-scope: "checagem mecanica + semantica: 1/1 wikilinks resolvem; 4/4 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 11 secoes, 310 linhas; drift R13/R14: 2 achados resolvidos (decisoes D1-D4 A / SKILL_REF)"
-reviewed-by: R15 (claude-sonnet; decisoes D1-D4 A)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
- Archify Skill
+# diagram-build — diagramas HTML/SVG standalone
 
 Create professional technical diagrams as self-contained HTML files with inline SVG, a theme toggle, and a built-in image/SVG export menu.
 
@@ -42,12 +42,14 @@ Every diagram ships with a **dark/light theme toggle** (persists in `localStorag
 
 Disambiguation: `diagram-build` gera HTML standalone com SVG; `excalidraw` é ferramenta externa (hand-drawn JSON) — use `diagram-build` para diagramas no vault; Mermaid inline cobre casos simples — diagram-build para entregável.
 
+Create professional architecture, workflow, sequence, data-flow, and lifecycle/state diagrams. Accepts plain-language descriptions or pasted Mermaid (flowchart, sequenceDiagram, stateDiagram) and lays the diagram out from scratch in diagram-build style.
+
 
 ## Setup (one-time, renderer modes only)
 
 `renderers/`, `schemas/`, `assets/template.html`, `package*.json` e `LICENSE` são vendorizados de `tt-a1i/archify` @ `v2.6.0` (MIT), importados em 2026-09-24; `UPSTREAM.json` lista cada arquivo com o blob SHA da tag. Não editar à mão (o drift-structural acusa `VENDOR_MODIFIED`): atualizar reimportando de uma tag e reescrevendo o `UPSTREAM.json`. Os READMEs citam caminhos do repo upstream (`archify/...`).
 
-The four typed renderers validate JSON against schemas via `ajv`. From this skill's folder:
+The five typed renderers validate JSON against schemas via `ajv`. From this skill's folder, com confirmação humana antes, porque instala dependência nova:
 
 ```bash
 npm install

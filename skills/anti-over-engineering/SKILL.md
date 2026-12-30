@@ -9,10 +9,10 @@ reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 reviewed_by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 review-scope-security: "saida-de-quarentena 2026-09-05: scan-external-skill.py ok (0 findings); leitura de intencao: texto de procedimento puro, sem exec/rede/credencial; reads/writes do frontmatter batem com o corpo (le 04-SYSTEM/automation/skills/, escreve 06-GENERATED/tasks/lessons.md); irmas citadas resolvem (core/complexity-ratchet, reasoning/diagnose); analysis_digest rebaselinado para a nota atual"
 reviewed: 2026-10-25
-description: "Use when: feature nova no vault (script, skill, agente) pede implementação; decidir ANTES de escrever se merece código ou 1-liner. Escada YAGNI→codebase→stdlib→nativo→uma-linha; níveis lite/full/ultra; debt ledger. Também antes de REESCREVER código que já existe (portar para outra linguagem, cachear, consolidar). NÃO usar para ajuste local em código já escrito (code-optimize), revisão de PR (code-review) ou debug em andamento. implement só serve com PRD/issue já decidindo o quê construir, e office-hours avalia ideia de produto: decidir se código novo no vault vale a pena ou dá para simplificar antes de escrever é aqui."
+description: "Use when: feature nova no vault (script, skill, agente) ou REESCREVER código existente (portar, cachear, consolidar) — decidir antes de escrever se merece código ou 1-liner. Escada YAGNI→stdlib→uma-linha. Ajuste local é `code-optimize`."
 version: 1.0.0
 status: active
-updated: 2026-10-25
+updated: 2026-12-22
 triggers:
   positive:
     - "over-engineering"
@@ -42,7 +42,7 @@ source_analysis: 03-RESOURCES/sources/github/p0/dietrichgebert-ponytail.md
 
 ## Objetivo
 
-Gate de decisão ANTES de escrever: toda feature nova do vault (script, skill, agente, automação) passa pela escada YAGNI→já-existe→stdlib→nativo→uma-linha antes de virar implementação. O melhor código é o que nunca foi escrito [obs]. Atua no degrau que as irmãs não cobrem: a decisão de NÃO escrever. Vizinhos que atuam DEPOIS: a skill code-optimize (otimiza código existente) e o modo ratchet de codebase-design (`complexity-ratchet.md`, mede complexidade). Esta skill decide antes — se alguma irmã for invocada sem o gate, rode o gate (full) primeiro.
+Gate de decisão ANTES de escrever: toda feature nova do vault (script, skill, agente, automação) passa pela escada de 7 degraus (§A escada) antes de virar implementação. O melhor código é o que nunca foi escrito [obs]. Atua no degrau que as irmãs não cobrem: a decisão de NÃO escrever. Vizinhos que atuam DEPOIS: a skill code-optimize (otimiza código existente) e o modo ratchet de codebase-design (`complexity-ratchet.md`, mede complexidade). Esta skill decide antes — se alguma irmã for invocada sem o gate, rode o gate (full) primeiro.
 
 ## A escada (heurística ANTES de escrever)
 
@@ -62,7 +62,7 @@ Critério mecânico: para cada degrau, 1 linha registrando por que falhou (ou pa
 
 A escada é a mesma; o que muda é a intrusividade:
 
-- **lite** — pergunta pontual de viabilidade ("dá pra fazer em 1-liner?"): aplicar só os degraus 6–7; não tocar em código existente.
+- **lite** — pergunta pontual de viabilidade ("dá pra fazer em 1-liner?"): aplicar os degraus 6–7 e registrar em uma linha que 1–5 não foram avaliados; não tocar em código existente.
 - **full** (default para feature nova) — escada completa + regras anti-abstração + marcador `debt:` em toda simplificação deliberada.
 - **ultra** — pedido explícito, revisão de features existentes, ou proposta de reescrever/substituir código existente (outra linguagem, cache, consolidação): escada + varredura ranqueando "maior corte primeiro" (net: -N linhas) + benchmark com baseline.
 
@@ -71,10 +71,12 @@ Seleção mecânica: pedido de implementação nova → full; dúvida de viabili
 ## Quando NÃO usar
 
 - Ajuste local em código já escrito e funcionando sem queixa: use code-optimize (otimiza) ou o modo ratchet de codebase-design (`complexity-ratchet.md`, mede) — esta skill é o gate ANTES, não o martelo DEPOIS. Exceção: proposta de reescrever ou substituir esse código (portar para outra linguagem, adicionar cache, consolidar processos) é implementação nova e passa por esta skill em modo ultra, com "não fazer nada" como baseline honesto.
-- Requisito regulatório/contratual explícito (TJAM, financeiro, compliance): a escada não sobrepõe norma; mínimo exigido por regra não é over-engineering.
+- Requisito regulatório/contratual explícito (órgão público, financeiro, compliance): a escada não sobrepõe norma; mínimo exigido por regra não é over-engineering.
 - Usuário pediu explicitamente arquitetura ou prova de conceito: respeitar (ver prototype, spec-lifecycle).
 - Bug em andamento: debugar primeiro (`reasoning/diagnose` — systematic-debugging não existe); não interromper com escada.
 - Revisão de PR/diff alheio: code-review, não esta skill.
+
+Vizinhas: o MODO OFFICE-HOURS de grill-me avalia ideia de produto; spec-lifecycle FASE 5 só serve quando PRD ou issue já decidiu o que construir.
 
 ## Procedimento
 
@@ -89,8 +91,6 @@ Entrada: pedido de feature nova (script/skill/agente) ou dúvida de implementaç
 7. **Feche com custo total:** LOC finais + delta vs baseline yagni-oneliner (seção Benchmark). Done: 2 números, sem narrativa.
 
 Stop condition: degrau que passa OU usuário insistindo em implementar com degrau anterior válido — nesse caso registrar a insistência como dívida no passo 6.
-
-Failure modes: pular degrau sem evidência; aceitar "pode ser que precise" como evidência; criar arquivo novo com degrau 2 válido.
 
 ## Dívida deliberada — 'later means never'
 

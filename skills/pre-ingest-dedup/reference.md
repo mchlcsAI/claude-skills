@@ -4,13 +4,11 @@ parent: "[pre-ingest-dedup](SKILL.md)"
 kind: reference
 name: pre-ingest-dedup-reference
 type: skill-reference
-updated: 2026-07-25
+updated: 2026-12-24
 tags: [hook, dedup, pre-ingest, edge-cases, pitfalls, reference]
-reviewed-scope: "W3c 2026-10-10: poda de snippets cobertos por vault-reconcile-join.py, indice parse-first (manifest-index.py), integracao triagem-clipping e large batch obsoletos, changelog"
-reviewed-by: R13 (claude-sonnet; drift R12 corrigido)
-reviewed: 2026-10-04
-size-exception: "303 linhas; corte restante removeria licoes sem cobertura de gate (slug prefix, F1.0 hidden files)"
-size-exception-review: 2027-01-10
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
@@ -62,7 +60,7 @@ tokens; fora do escopo deste hook).
 verdade já foi ingerido em sessão anterior. Causa raiz:
 
 1. Arquivo original em `00-INBOX/clippings/` foi processado → source page criada em
-   `03-RESOURCES/sources/<category>/` → original movido para `08-ARCHIVE/A/`
+   `03-RESOURCES/sources/<category>/` → original movido para `08-ARCHIVE/approved/`
 2. Mas manifest entry NÃO foi criada (ou usa chave com formato divergente)
 3. Próximo pipeline run: `find` pega o arquivo (se ainda em 00-INBOX/clippings/ ou se Readwise
    re-sincronizou), F1.0b checa manifest → não encontrado → marca como "novo"
@@ -121,7 +119,7 @@ N candidatos aprovados.
 EXISTING=0; MISSING=0
 while IFS= read -r f; do
   [ -f "$f" ] && EXISTING=$((EXISTING+1)) || MISSING=$((MISSING+1))
-done < /tmp/candidates_concurso.txt
+done < "$CANDIDATES_NEW_FILE"
 echo "Existing: $EXISTING, Missing: $MISSING"
 ```
 
@@ -139,7 +137,7 @@ done < "$CANDIDATES_NEW_FILE"
 
 **Mitigação:** Não tratar file evaporation como erro — tratar como sinal de
 que processamento retroativo é necessário (manifest entry + source page check).
-O pipeline-diario deve ter um passo de "retroactive manifest reconciliation"
+O pipeline-drain deve ter um passo de "retroactive manifest reconciliation"
 após detectar file evaporation.
 
 ---
@@ -152,7 +150,7 @@ mas nunca ingeridos para `03-RESOURCES/sources/`. O usuário assume que
 (aprova) → ingest (cria source page). Files podem estagnar entre as duas.
 
 **Sintoma:** Usuário pergunta sobre conteúdo de 7 artigos em
-`08-ARCHIVE/approved/2026-07-06/`. Ao verificar `03-RESOURCES/sources/`,
+`08-ARCHIVE/approved/2026-07-06/` (pasta da época, já não existe). Ao verificar `03-RESOURCES/sources/`,
 apenas 3 de 7 têm source pages. Os outros 4 foram aprovados na triagem
 mas o ingest nunca ocorreu (ou ocorreu parcialmente — ex: só moved to archive
 sem criar source page).
@@ -164,8 +162,8 @@ realmente ocorreu. Não basta mover para `08-ARCHIVE/approved/` — é preciso
 confirmar que a source page foi criada em `03-RESOURCES/sources/`.
 
 **Lição:** `08-ARCHIVE/approved/` é um estado intermediário, não final.
-Files approved podem estagnar se o ingest-agent não processá-los. O
-reconciliation pass deve rodar após cada pipeline-semanal para detectar
+Files approved podem estagnar se o F2 do pipeline-drain não processá-los. O
+reconciliation pass deve rodar após cada pipeline-drain para detectar
 gaps antes que o usuário os encontre.
 
 ---
@@ -180,6 +178,8 @@ Triagem 2026-06-17: 19/19 falsos positivos por mismatch.
 **Fix:** registrar AMBAS as variantes de key (com e sem extensão) no
 manifest-write:
 
+> **Hoje (2026-11-15):** `f2-materialize.py` registra as duas keys (`alias_of`). O snippet abaixo é registro histórico do fix; não escreva manifest à mão.
+
 ```bash
 bn=$(basename "$f")          # "The Log Is the Agent.md"
 bn_noext="${bn%.*}"           # "The Log Is the Agent"
@@ -193,63 +193,36 @@ jq --arg k "$bn" --arg k2 "$bn_noext" --arg h "$_hash" --arg d "$(date -I)" \
 O `alias_of` field marca a secondary key como espelho, não duplicata real.
 Isso alinha com F1.0b que testa ambos formatos via grep -F.
 
-**Quando aplicar:** todo manifest-write pós-ingest (ingest-agent F2.6).
+**Quando aplicar:** já embutido no writer `f2-materialize.py` (F2 do pipeline-drain).
 **Quando NÃO aplicar:** retroactive entries onde só uma variante é conhecida.
 
 ---
 
 ## Slug Prefix Length Tuning (2026-06-22 achado)
 
-O second-pass check usa `slug[:30]` como prefix de busca. Para filenames longos
-(títulos de blog posts com 60+ chars), 30 chars não é suficiente para match
-único — retorna 0 encontrados mesmo quando source page existe.
+O second-pass busca source page por prefixo do slug (`slug[:50]` no core).
 
-**Sintoma:** `TRULY_NEW=0, RETRO=0` para todos os 157 candidatos, mas source
-pages claramente existem no vault (1243+ pages). Second-pass não reduziu
-falsos positivos.
+**Como o tamanho pesa:** todo prefixo de um slug casa com o slug completo, então prefixo
+curto nunca perde uma página existente. O que ele faz é casar com páginas de outros títulos.
 
-**Exemplo real:** filename `Claude Code Skills The Hidden System Prompt Layer That Turns Claude Into a Senior Engineer.md`
-→ slug = `claude-code-skills-the-hidden-system-prompt-layer...` (70+ chars)
-→ source page: `claude-code-skills-the-hidden-system-prompt-layer-that-turns-claude-into-a-senior-engineer.md`
-→ prefix 30 = `claude-code-skills-the-hidden-sy` — matcha, mas só por sorte.
+- Prefixo mais longo: menos falsos positivos, mais falsos negativos (página cujo nome foi
+  truncado ou editado deixa de casar).
+- Prefixo mais curto: o inverso. Séries do mesmo autor colidem.
 
-Para `Sparser, Faster, Lighter Transformer Language Models`:
-→ slug = `sparser-faster-lighter-transformer-language-models`
-→ prefix 30 = `sparser-faster-lighter-transfor` — não matcha o full slug.
-
-**Fix:** usar prefix 40-50 chars ou, melhor, buscar pelo slug completo com fallback:
+50 é o valor em uso. Se 0 matches parecer errado, repita com 30 e confira à mão, porque
+o resultado curto é candidato, não prova:
 
 ```bash
-# ANTES (30 chars — muito curto):
-found=$(find 03-RESOURCES/sources/ -iname "*${slug:0:30}*" -type f 2>/dev/null | head -1)
-
-# DEPOIS (50 chars — cobre maioria dos filenames):
 found=$(find 03-RESOURCES/sources/ -iname "*${slug:0:50}*" -type f 2>/dev/null | head -1)
-
-# MELHOR (slug completo + fallback first-30):
-found=$(find 03-RESOURCES/sources/ -iname "*${slug}*" -type f 2>/dev/null | head -1)
-[ -z "$found" ] && found=$(find 03-RESOURCES/sources/ -iname "*${slug:0:30}*" -type f 2>/dev/null | head -1)
+[ -z "$found" ] && find 03-RESOURCES/sources/ -iname "*${slug:0:30}*" -type f 2>/dev/null
 ```
 
-**Escalação (batches >50, prefix ainda insuficiente):** fuzzy match (Levenshtein/SequenceMatcher):
+**Sintoma que não é de prefixo:** `TRULY_NEW=0, RETRO=0` com candidatos na fila (157 em
+2026-06-22). Cada candidato cai em um dos dois lados, logo a soma 0 diz que o loop não leu
+a lista: confira o arquivo de entrada antes de mexer no prefixo.
 
-```python
-from difflib import SequenceMatcher
-def slug_match(s1, s2, threshold=0.6):
-    return SequenceMatcher(None, s1, s2).ratio() > threshold
-
-for page_stem in all_page_stems:
-    if slug_match(candidate_slug, page_stem, 0.6):
-        ...  # Found existing source page — retroactive manifest entry
-```
-
-**Trade-off:** prefix mais longo = menos falsos negativos, mais falsos positivos
-(raro mas possível em vault com 1200+ source pages — 50 chars é o sweet spot).
-Para batches pequenos (<20), 30 chars é adequado.
-
-**Quando NÃO otimizar:** se file evaporation já removeu os C/D files (como
-observado em 2026-06-22), o second-pass é menos crítico — evaporation age
-como dedup natural.
+**Escalação (batches >50):** comparar slugs com `difflib.SequenceMatcher`, corte 0,6, e
+tratar o resultado também como candidato.
 
 ---
 
@@ -286,30 +259,13 @@ de system files. Padrão confirmado como estável.
 
 ## Shell Variable Persistence Across terminal() Calls (2026-06-23 achado)
 
-**Problema:** Quando a rotina daily-scan é executada via `terminal()` tool do scheduler legado,
-variáveis de shell (`NEW_COUNT`, etc.) **não persistem** entre chamadas separadas
-de `terminal()`. Cada call inicia um shell fresh. O F1.0c e o Volume threshold flag
-rodam em calls separadas — `NEW_COUNT` chega vazia no threshold check.
-
-**Sintoma:** `daily-scan:  candidatos (abaixo de threshold 30)` — string vazia
-onde deveria estar o número. O `-ge` comparison falha ou avalia incorretamente.
-
-**Fix:** Recalcular `NEW_COUNT` do arquivo de output no início de cada call que
-precisa do valor:
+Cada chamada Bash abre um shell novo: variável calculada em uma chamada chega vazia na
+seguinte, e a comparação com threshold avalia errado sem erro visível. Recalcule do arquivo
+de saída no início da chamada que usa o valor, ou rode tudo em um bloco só:
 
 ```bash
-# No início do threshold check call:
 NEW_COUNT=$(wc -l < "$CANDIDATES_NEW_FILE" | tr -d ' ')
-THRESHOLD=30
-# ...então usar $NEW_COUNT normalmente
+echo "NEW_COUNT=$NEW_COUNT"   # string vazia aqui = arquivo ou variável não chegou
 ```
-
-Alternativamente, executar F1.0b + F1.0c + threshold em uma única `terminal()`
-call (um bloco bash contínuo), garantindo que todas as variáveis estejam no
-mesmo escopo de shell.
-
-**Quando aplicar:** qualquer rotina vault que use `terminal()` em múltiplas
-chamadas e dependa de variáveis calculadas em calls anteriores. Verificar
-sempre com `echo "NEW_COUNT=$NEW_COUNT"` antes do uso.
 
 Histórico de versões: `git log` deste arquivo.

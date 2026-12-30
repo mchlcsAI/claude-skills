@@ -9,7 +9,7 @@ description: "Use when: agente existente falha casos de avaliação e precisa de
 version: 1.2
 author: Nexus Agent System
 tags: [eval, improve, regression, harness, spec-based]
-updated: 2026-11-10
+updated: 2026-12-22
 consolidated-by: R3 (absorveu probe, hill como modos)
 reads:
   - 04-SYSTEM/automation/agents/
@@ -31,7 +31,7 @@ triggers:
     - "caso único trivial"
 reviewed: 2026-11-10
 reviewed-by: "claude-sonnet-5-5 (achados: shield claude-opus-5-5)"
-reviewed-scope: "2026-11-10 W7+W8: corpo completo lido pelo shield (opus, somente leitura); W3a/W7b/W7c: writes e caminhos reais de agente e procedimento; W8/W8b: perfis economy/bounded/deep de model-routing e reads de procedures/core; checks frontmatter/lint/evals verdes; 270 linhas, 12 secoes"
+reviewed-scope: "2026-11-10 W7+W8: corpo completo lido pelo shield (opus, somente leitura); W3a/W7b/W7c: writes e caminhos reais de agente e procedimento; W8/W8b: perfis economy/bounded/deep de model-routing e reads de procedures/core; checks frontmatter/lint/evals verdes; 270 linhas, 12 secoes; 2026-11-15 refino Every: ponteiro para corpus-retune em Quando NÃO usar, aguarda shield"
 ---
 # Skill: Hill Climb
 
@@ -46,6 +46,7 @@ Executar o ciclo completo de avaliação → diagnóstico → correção de um a
 - **Falha de arquitetura, não de configuração** — subir ladeira não corrige desenho errado; redesenhar.
 - **Sem orçamento para múltiplas iterações** — hill-climb é incremental; uma tentativa não prova nada.
 - **Skill imatura (<3 usos)** — sem histórico, ajuste é aposta; usar `hill-climb` só com dados.
+- Reajustar o conjunto de skills inteiro a modelo novo → [corpus-retune](../corpus-retune/SKILL.md).
 
 Disambiguation: `hill-climb` melhora agente existente que falha casos de avaliação; `improve-agent-lifecycle-loop` é o ciclo de melhoria amplo; `evolve` extrai padrões reutilizáveis — hill-climb é o degrau de tuning.
 
@@ -100,6 +101,9 @@ Fonte: automating-eval-design-and-hillclimbing-with-claude.
   usa check programático. Output aberto usa judge com rubric de claims checáveis
   sim/não, nunca escala 1–5. Rubric só checa o que o input declara. O judge roda
   em modelo diferente do modelo configurado no agente testado.
+- **Negativo plantado no grader:** a suite inclui 1 probe cujo resultado
+  esperado é FAIL. Se o judge não o reprova, o julgamento daquele round não
+  vale nada, porque gate que nunca reprovou pode ser verde de graça.
 - **Fixtures disfarçadas:** diretórios e arquivos que o modelo lê levam nomes
   neutros, sem "eval", "test", "canary", "fixture" nem dica da resposta
   esperada no path, para o modelo não reconhecer que está sendo avaliado. O
@@ -170,6 +174,8 @@ Registre: `probe_id | status(PASS/FAIL) | type | reason`
   - `OVERSPEC_RUBRIC` → rubric de avaliação muito restrita
   - `CONTEXT_LOSS` → agente perdeu contexto de turns anteriores
   - `ADVERSARIAL_BYPASS` → falhou em input hostil
+  - `AMBIGUOUS_RULE` → regra existe mas admite mais de uma leitura
+  - `FORMAT_DRIFT` → output correto em conteúdo, fora do formato declarado
 
 **PASSO 4 — Corrigir** *(bounded)*
 
@@ -184,6 +190,8 @@ Levers por tipo de falha:
   - `OVERSPEC_RUBRIC` → relaxe o critério no eval case
   - `CONTEXT_LOSS` → aumente contexto histórico
   - `ADVERSARIAL_BYPASS` → adicione restrição nomeando o padrão de ataque e o dano que evita
+  - `AMBIGUOUS_RULE` → reescreva a regra com critério objetivo (o que conta como cumprir)
+  - `FORMAT_DRIFT` → adicione exemplo de output no formato exigido (exemplo genérico, nunca o caso do eval)
 
 **Nunca cole conteúdo de falha no agente.** Input, output esperado ou trecho de
 transcript de um probe não entram no spec. O patch corrige a causa raiz (regra
@@ -197,7 +205,7 @@ registro no changelog do agente.
 Re-execute os probes de **train** que falharam e depois o **test** inteiro *(economy)*
 
 **Validation gate do ciclo (snapshot → evidência → rollback):**
-- **Antes de aplicar a correção:** tirar snapshot do estado anterior (`git commit` ou cópia do arquivo do agente — ver Restrições).
+- **Antes de aplicar a correção:** tirar snapshot do estado anterior (`git commit` ou cópia do arquivo do agente).
 - **Após aplicar:** a correção só é **adotada** com evidência de melhoria: re-run dos probes + métrica comparada (baseline → candidato). "Rodou" não é evidência.
 - **Decisão train × test:** train e test sobem → manter. Train sobe e test fica flat → overfit provável, reverter. Regressão em qualquer um dos dois → reverter.
 - **Sem melhoria ou regressão:** rollback ao snapshot + registro no lessons log — o score nunca fica abaixo do baseline (ratchet).
@@ -229,10 +237,11 @@ Task ou grader quebrado viram `OVERSPEC_RUBRIC` e vão para correção do eval, 
 - [ ] Suite com marca `# approved:` e grader validado por humano antes do round 1
 - [ ] Máximo 5 rounds executados (para cedo se todos probes passarem)
 - [ ] Cada FAIL classificado segundo taxonomia (MISSING_RULE, WRONG_TOOL, HALLUCINATION, etc.)
-- [ ] Correção aplicada (aditiva) + re-run dos probes que falharam
+- [ ] Correção aplicada (aditiva, ou remoção isolada e medida) + re-run dos probes que falharam
 - [ ] Anti-regressão: suite completa rodada, zero probes previamente verdes quebrados
 - [ ] `evals/results_<slug>_<round>.json` atualizado
 - [ ] Lessons log appendado
+- [ ] Run registrado via skill `audit-logging`: agente, probes (total, PASS, FAIL inicial, FAIL final), diffs resumidos, próxima data sugerida. Nunca encerrar sem registro; FAILs restantes no limite = tech debt
 - [ ] Relatório final: test × baseline como k/n com IC Wilson 95% e ruído medido. Ganho dentro do ruído ou ICs sobrepostos → recomendar não adotar
 
 ## Failure modes
@@ -248,16 +257,9 @@ Task ou grader quebrado viram `OVERSPEC_RUBRIC` e vão para correção do eval, 
 
 ---
 
-## Restrições
-- NUNCA edite o agente sem antes registrar o estado anterior (git commit ou backup)
-- NUNCA marque um probe como PASS se a resposta contiver alucinação factual
-- NUNCA remova um probe existente para fazer o rate subir — apenas melhore o agente
-- Máximo de 5 rounds. Ao atingir o limite, gere relatório de falhas pendentes e aguarde intervenção humana
-
 ## Relacionado
 
 - [probe](probe.md) — geração de suites adversariais
-- [adversarial-probe](adversarial-probe.md) — ponteiro do MODO B3 (link direto: o conteúdo está em probe.md §MODO B3)
 - [score-drift](../drift-review/score-drift.md) — medir drift antes do hill-climb
 - 04-SYSTEM/automation/skills/reasoning/hill-climb/probe.md §MODO B3 — casos adversariais de drift para agentes (absorveu adversarial-probe, adr-nx-014)
 

@@ -4,10 +4,10 @@ parent: "[ingest-verify](SKILL.md)"
 kind: reference
 name: batch-enrichment-pipeline
 type: reference
-updated: 2026-07-06
-reviewed-scope: "checagem mecanica + semantica: 2/2 wikilinks resolvem; 1/1 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 8 secoes, 146 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+updated: 2026-12-24
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
@@ -15,7 +15,7 @@ reviewed: 2026-10-04
 - [Operations](#operations)
 - [Script](#script)
 - [Performance](#performance)
-- [Integration with Pipeline Semanal](#integration-with-pipeline-semanal)
+- [Integration (histórico)](#integration-histórico)
 - [Pitfalls](#pitfalls)
 - [Session Validation (2026-06-28)](#session-validation-2026-06-28)
 
@@ -28,7 +28,7 @@ for source pages. Zero AI calls. Validated at scale: 1685 files decided,
 1788 sections generated, 2491/2491 pages → 100% completeness.
 
 > Modelo binário v2.1 (BinEval): `decision: approved|disapproved`, sem escala A/B/C/D
-> (o campo `score:` foi removido; `migrate_grade_to_decision.py` migrou 3479 files).
+> (o campo `score:` foi removido; a migração cobriu 3479 files e o script já foi removido).
 > `batch_enrich --assign-decision` (alias legado `--assign-grades`). Só dup/junk viram
 > `disapproved`. Ver migration-triagem-binary.
 
@@ -115,10 +115,9 @@ python3 04-SYSTEM/scripts/batch_enrich.py --assign-decision --fix-bold-tese
 Total: ~6s for 2491 files. Compare: subagent-based enrichment of 441 files
 took 600s+ (with timeouts requiring 2 waves).
 
-## Integration with Pipeline Semanal
+## Integration (histórico)
 
-This should run as **F2.11 Batch Enrichment** — after F2.10 (adversarial gate)
-and before F2.8 (Nexus spot-check). Programmatic enrichment eliminates
+No pipeline-semanal (aposentado) rodava como F2.11. Hoje: rodar sob demanda pós-ingest, antes de `ingest-verify`. Programmatic enrichment eliminates
 structural debt before AI verification, so AI spot-checks focus on content
 quality instead of missing sections.
 

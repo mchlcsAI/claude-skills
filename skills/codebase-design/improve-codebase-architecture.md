@@ -3,17 +3,17 @@ type: reference
 status: active
 kind: reference
 name: improve-codebase-architecture
-description: "Spec do MODO MELHORAR ARQUITETURA EXISTENTE de [codebase-design](SKILL.md). Não é skill invocável. Escaneia um codebase por deepening opportunities (refactors que tornam módulos shallow em deep), apresenta como relatório, depois grilla o candidato escolhido. Informado pelo modelo de domínio + vocabulário de design com"
-version: 1.0
+description: "Spec do MODO MELHORAR ARQUITETURA EXISTENTE de [codebase-design](SKILL.md). Não é skill invocável. Escaneia um codebase por deepening opportunities (refactors que tornam módulos shallow em deep), apresenta como relatório, depois grilla o candidato escolhido. Informado pelo modelo de domínio + vocabulário de design compartilhado."
+version: 1.1
 tags: [architecture, deepening, refactor, deep-modules, testability, review]
 source: mattpocock/skills (improve-codebase-architecture)
-updated: 2026-08-09
+updated: 2026-12-24
 parent: "[codebase-design](SKILL.md)"
 mode: "MELHORAR ARQUITETURA EXISTENTE"
 consolidated-by: R3
-reviewed-scope: "checagem mecanica + semantica: 10/10 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 7 secoes, 121 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
@@ -42,7 +42,7 @@ Construído sobre vocabulário compartilhado:
 Ative quando:
 - User quer auditar arquitetura de projeto-dev existente
 - Procurar onde deixar código mais testável/navegável
-- `/improve-arch` chamado
+- `/codebase-design` chamado
 
 NÃO ative para: código novo (→ `codebase-design` no design); bug (→ `diagnose`); micro-refactor óbvio.
 
@@ -59,7 +59,7 @@ Resolucao canonica em model-routing.
 ## Processo
 
 ### 1. Explore
-Leia `GLOSSARY.md` (glossário) + ADRs da área primeiro. Depois use a **Agent tool `subagent_type=Explore`** p/ caminhar o codebase. Sem heurística rígida — explore organicamente e anote fricção:
+Leia `GLOSSARY.md` (glossário) + ADRs da área primeiro. Depois caminhe o codebase com Read, Grep e Glob; se a varredura for grande e houver subagente localizador (no vault, `finder`), peça a ele tabela path:linha e julgue aqui. Sem heurística rígida — explore organicamente e anote fricção:
 - Onde entender um conceito exige pular entre muitos módulos pequenos?
 - Onde módulos são **shallow** — interface quase tão complexa quanto a implementação?
 - Onde funções puras foram extraídas só p/ testabilidade, mas os bugs reais moram em COMO são chamadas (sem **locality**)?
@@ -94,13 +94,13 @@ Side effects inline conforme decisões cristalizam — rode `/domain-modeling` p
 - **Nomear módulo deepened com conceito fora do `GLOSSARY.md`?** Adicione o termo (lazy-create se não existe).
 - **Afiar termo fuzzy na conversa?** Atualize `GLOSSARY.md` ali.
 - **User rejeita candidato com razão load-bearing?** Ofereça ADR: _"Registro como ADR p/ futuras reviews não re-sugerirem?"_ Só quando a razão seria necessária a um explorador futuro — pule razões efêmeras/óbvias.
-- **Explorar interfaces alternativas?** Use o padrão design-it-twice (sub-agentes paralelos) do `codebase-design`.
+- **Explorar interfaces alternativas?** Use a skill `bakeoff` (design-it-twice: 2 a 3 interfaces radicalmente diferentes em contexto isolado, juiz compara depth, locality e posição do seam).
 
 ---
 
 ## Completion
 - [ ] `GLOSSARY.md` + ADRs lidos antes de explorar
-- [ ] Codebase varrido via subagente Explore; fricção anotada
+- [ ] Codebase varrido; fricção anotada com path:linha
 - [ ] Deletion test aplicado aos suspeitos shallow
 - [ ] Relatório MD em 06-GENERATED com cards + top recommendation
 - [ ] Interfaces NÃO propostas até user escolher

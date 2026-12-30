@@ -42,19 +42,8 @@ Conteúdo anterior: `git show bce013b52^:04-SYSTEM/automation/skills/pipeline/tr
 
 Reference fatiado em seções carregáveis sob demanda (2026-08-15). Carregue só a seção necessária:
 
-- [01-macos-compat](reference/01-macos-compat.md) — macOS Compatibility, Nexus Manual Override, File Evaporation, triagem-clipping, Guardrails
-- [02-heuristics-expanded](reference/02-heuristics-expanded.md) — Expanded Heuristics for Large Batches
-- [03-title-patterns](reference/03-title-patterns.md) — Extended Title Patterns (2026-06-22)
-- [04-pitfalls-rescore](reference/04-pitfalls-rescore.md) — pitfalls de rescore/approval rate (macOS declare-A, drift, inflação)
-- [05-dominio-extend](reference/05-dominio-extend.md) — Regra de domínio (extend)
-- [06-batch-ingest-patterns](reference/06-batch-ingest-patterns.md) — Batch ingest programático, SKILL.md vs scripts, phantom paths
-- [07-pitfalls-links](reference/07-pitfalls-links.md) — pitfalls de wikilinks, manifest, fix_links, F2.10, 10X
-- [08-changelog](reference/08-changelog.md) — Changelog de versões
 - [09-relatorio-triagem](reference/09-relatorio-triagem.md) — formato do relatório de triagem
 
----
-
-O histórico completo (cronológico 2026-06-16 → 2026-07-12) foi preservado nos arquivos acima, sem edição de conteúdo.
 
 ## Procedimento do modo (movido de SKILL.md, 2026-10-11)
 

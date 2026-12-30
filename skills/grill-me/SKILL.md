@@ -4,18 +4,18 @@ resolver-status: exposed
 name: grill-me
 skill: grill-me
 type: skill
-version: "2.1.0"
+version: "2.4.2"
 author: Nexus Agent System
 source: mattpocock/skills (grilling v1.1) + Fable "finding your unknowns" (matriz de unknowns)
 source_version: 1.2.3
 id: "grill-me"
 title: "Skill: Grill Me"
 created: "2026-06-19"
-updated: 2026-10-11
+updated: 2026-12-25
 status: active
 owner: nexus
 tags: ["pre-implementation", "grilling", "alignment", "challenge", "planning"]
-description: "Use when: desafiar plano, feature ou decisão ANTES de implementar — entrevista adversarial que expõe pressuposto falso, ambiguidade e risco oculto enquanto mudar custa zero. Fecha com gate de confirmação. MODO PREMISSAS: enumerar e classificar as premissas do plano sozinho, sem entrevista. Ideia sem plano ainda: office-hours; deliberação multi-perspectiva: council; antecipar falha de plano pronto: pre-mortem."
+description: "Use when: desafiar plano, feature ou decisão ANTES de implementar — entrevista adversarial que expõe pressuposto falso e risco oculto. Ideia sem plano (/office-hours, 'vale a pena fazer?'): MODO OFFICE-HOURS. MODO PREMISSAS e MODO DOC-REVIEW: sem entrevista."
 triggers:
   positive:
     - "me questione sobre"
@@ -24,6 +24,7 @@ triggers:
     - "grill"
     - "desafia essa ideia antes de implementar"
     - "enumerar o que poderia estar errado nas premissas"
+    - "revisar plano já escrito"
   negative:
     - "decisão barata e reversível (grilling custa mais que o erro)"
     - "fato verificável — buscar a fonte, não interrogar"
@@ -38,7 +39,8 @@ writes: []
 tools: []
 references:
   - "04-SYSTEM/automation/skills/meta/domain-modeling/SKILL.md"
-  - "04-SYSTEM/automation/skills/reasoning/office-hours/SKILL.md"
+  - "04-SYSTEM/automation/skills/foundational/grill-me/reference-office-hours.md"
+  - "04-SYSTEM/automation/skills/foundational/grill-me/reference-doc-review.md"
 verifier:
   - "No máximo 8 perguntas por rodada."
   - "Cada pergunta recebeu resposta explícita antes da síntese."
@@ -49,9 +51,9 @@ upstream: "~/.agents/skills/grill-me/SKILL.md"
 restored-from: "defac13fc^ (04-SYSTEM/automation/skills/foundational/grill-me/SKILL.md)"
 restored: 2026-09-02
 restored-reason: "defac13fc deletou o arquivo como 'morto'. Nao estava: 9 docs vivos apontavam para ele (workflows/vault-maintenance/revisao-semanal, procedures/core spec+extend, 6 SKILL.md, moc-skills) e o passo 3 do nexus.md exige 'invocar a skill grill-me'. O upstream ~/.agents/skills/grill-me e' shim de 147 B ('Run a /grilling session') e ~/.agents/skills/grilling tem 12 linhas, 843 B, zero headings — nao substitui as 220 linhas daqui. O que se perdeu era conteudo proprio do vault: ETAPA 5 (atualizar CONTEXT.md), Doc Capture delegando a domain-modeling, Failure modes, Completion e a matriz de unknowns do Fable. Promovido de kind:reference/not-exposed para skill-proc/exposed por decisao do usuario 2026-09-02: o vault vira canonico do nome grill-me."
-reviewed: 2026-10-11
-reviewed-by: claude-sonnet-5-5
-reviewed-scope: "Lido inteiro em 2026-10-11 (W3 do plano drift-reorg-skills). Wikilinks e paths citados conferidos no disco por script. Skills citadas existem (domain-modeling, office-hours, to-questionnaire em ~/.agents/skills, wait-what). doubt-driven-development resolve em grill-me/. Campos upstream e restored-from nao reverificados."
+reviewed: 2026-12-24
+reviewed-by: claude-opus-5-6
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W11); sem segundo revisor."
 ---
 
 
@@ -66,10 +68,12 @@ Desafiar um plano ou ideia com perguntas duras antes de qualquer implementação
 
 - **Decisão de baixo risco reversível** — grilling custa mais que o erro.
 - **Fato verificável** — grill não resolve fato; buscar a fonte.
-- **Plano já aprovado e em execução** — grill é pré-implementação; interromper execução para re-grillar é ruído.
+- **Plano já aprovado e em execução** (exceto DOC-REVIEW de plano ainda não executado) — grill é pré-implementação; interromper execução para re-grillar é ruído.
 - **Interlocutor sem tempo/disposição para o ciclo completo** — grilling é exaustivo por design; meia entrevista não afia nada.
 
-Disambiguation: `grill-me` é entrevista adversarial para afiar plano/decisão; `office-hours` interroga ideia com forcing-questions; `council` delibera com 5 perspectivas; `pre-mortem` antecipa falhas — grill é o mais agressivo e o mais cedo no ciclo. Plano aprovado no gate que vai para outro modelo executar segue para `plan-handoff`.
+Disambiguation: `grill-me` é entrevista adversarial para afiar plano/decisão; MODO OFFICE-HOURS interroga ideia com forcing-questions; `council` delibera com 5 perspectivas; `pre-mortem` antecipa falhas — grill é o mais agressivo e o mais cedo no ciclo. Plano aprovado no gate que vai para outro modelo executar segue para `plan-handoff`. DOC-REVIEW revisa decisões e viabilidade do doc; estrutura de texto é `content-design-review`; modo de falha é `pre-mortem`.
+
+Enquanto mudar custa zero, expor o risco é barato. Deliberação multi-perspectiva é council.
 
 
 ## Condições de Ativação
@@ -84,6 +88,10 @@ NÃO ative para: bugs pontuais já bem definidos; tarefas mecânicas sem decisã
 MODO PREMISSAS (abaixo) quando: `@doubt [feature/spec/ideia]`; antes de `spec` ou
 `forge` em feature com >3 premissas implícitas; o usuário diz "tenho dúvidas sobre
 X"; ou não há interlocutor disponível para a entrevista.
+
+MODO OFFICE-HOURS (vale investir?) → [reference-office-hours](reference-office-hours.md): ideia sem plano, `/office-hours`, "vale a pena fazer?".
+
+MODO DOC-REVIEW quando: revisar plano/spec já escrito (pedido 'revisa este plano/spec: <path>') — se este modo, leia [reference-doc-review](reference-doc-review.md).
 
 ---
 
@@ -108,9 +116,9 @@ Antes da primeira pergunta dura: reformule em 2-3 frases, com tuas palavras, o o
 Se não houver contexto suficiente: faça 1-2 perguntas de bootstrap antes de avançar.
 
 ### ETAPA 2 — Formulação de Perguntas Duras
-Gere 5-8 perguntas nas categorias abaixo. Priorize as que o usuário provavelmente NÃO pensou.
+Pergunte a frontier da rodada, até 8 perguntas. Priorize as que o usuário provavelmente não pensou.
 
-**Categorias obrigatórias:**
+**Categorias a cobrir ao longo da sessão**, não em cada rodada:
 
 | Categoria | Exemplo de pergunta |
 |-----------|-------------------|
@@ -136,7 +144,13 @@ Os **unknown-unknowns** (canto inferior-direito) são o valor real do grilling �
 **Regras do motor (upstream `grilling` v1.1 + frontier, portada de `michel-skills` 681b926):**
 - **Uma rodada de frontier por vez.** A **frontier** é toda decisão cujos pré-requisitos já estão resolvidos: as perguntas que dá para fazer AGORA sem chutar uma resposta que você ainda não ouviu. Pergunte a frontier inteira numa rodada, numerada, cada pergunta com sua recomendação, e espere as respostas antes da próxima. Pergunta cuja resposta depende de outra ainda aberta NESTA rodada pertence à rodada seguinte. Isso preserva o encadeamento (resposta N molda a pergunta N+1) sem gastar um turno por pergunta. Lista bruta de tudo que você quer saber não é frontier: é o anti-padrão. Frontier com mais de 8 itens: priorize os unknown-unknowns e deixe o resto para a rodada seguinte.
 - **Dê tua resposta recomendada** em cada pergunta — não largue a pergunta crua.
+- **"Sim" aceita a recomendação.** Formule cada pergunta para que responder "sim" adote a tua recomendação; concordar nunca exige responder "não". Fonte: `grilling` v1.3.2 de mattpocock/skills (MIT).
 - **Facts vs Decisions** (anti-self-grilling): distingue os dois. **Facts** = o que você acha explorando o codebase (padrões, implementações existentes) — resolva sozinho, NÃO pergunte. **Decisions** = o que só o usuário decide (arquitetura, escopo de feature) — é o que você grilla. Nunca grille a si mesmo explorando código sem input humano.
+- **Busca de fato não trava a rodada.** Pergunte já o que não depende do fato; só a pergunta que depende dele espera o resultado.
+- **Sessão longa = escopo grande demais.** Passou de ~4 rodadas sem a frontier encolher: proponha dividir o plano e grillar cada parte.
+- **Pergunta que conversa não resolve** (layout, sensação, estado difícil de imaginar): pare de grillar esse galho, rode `prototype` e volte com a resposta em 1 linha.
+- **"Não sei" é resposta válida.** Marque o galho como aberto; não chute no lugar do usuário.
+- **Aprovação passiva é sinal.** Rodada inteira aceita sem nenhum ajuste produz plano que ninguém decidiu. Pergunte qual recomendação ele defenderia menos. "Tanto faz", "você que sabe" e "pode ser" não contam como sim: a decisão volta com recomendação explícita e pede sim explícito.
 
 Output (uma rodada por vez):
 ```
@@ -186,18 +200,10 @@ Após ciclo completo, produza:
 
 > **Confirmation gate (upstream v1.1):** NÃO execute o plano até o usuário confirmar que chegamos a entendimento compartilhado. Sessão de grilling não termina pulando direto p/ implementação — pare e espere o "ok, pode implementar".
 
-### ETAPA 5 — Atualizar GLOSSARY.md
-Se existir `GLOSSARY.md` no projeto:
-- Adicione termos de domínio que emergiram no grilling
-- Registre decisões como ADR inline:
-  ```
-  ## ADR-<n>: [título]
-  **Contexto:** [problema]
-  **Decisão:** [o que foi decidido]
-  **Consequências:** [trade-offs]
-  ```
-
-Se não existir `GLOSSARY.md` e >3 termos de domínio emergiram: proponha criação.
+### ETAPA 5 — Doc Capture
+Termo e decisão que cristalizaram seguem a seção **Doc Capture** abaixo, que
+delega a `domain-modeling`. ADR nunca vai dentro do `GLOSSARY.md`: passa pelo
+gate de 3 critérios e é registrado via `/decisions`.
 
 ## MODO PREMISSAS — solo, sem entrevista
 
@@ -268,20 +274,12 @@ Durante o grilling, quando uma decisão ou termo cristalizar, aplique a skill [d
 
 ---
 
-## Regras de Ouro
-
-- **Não suavize perguntas** — "Você considerou que X pode falhar completamente?" não vira "Talvez valha pensar em X?"
-- **Não aceite "vai funcionar"** — exija raciocínio específico
-- **Máximo 8 perguntas por rodada** — qualidade > quantidade
-- **Se o plano não sobreviver ao grilling**: é um sucesso, não falha — encontrou o problema barato
-
----
-
 ## Artefatos de Saída
 - Síntese estruturada com riscos e decisões
-- GLOSSARY.md atualizado (se existente)
+- GLOSSARY.md atualizado via `domain-modeling` (só termos; ADR via `/decisions`)
 - Recomendação de próximo passo
 - Stakeholder ausente: exporte a rodada com a skill `to-questionnaire`
   (perguntas + contexto num arquivo que ele responde sem a sessão). Não
   invente a resposta dele.
-- Explicação confusa no meio da rodada: aplique `wait-what` antes de seguir.
+- Explicação confusa no meio da rodada: aplique [wait-what](../writing-for-agents/wait-what.md)
+  (MODO CLARIFICAR de `writing-for-agents`) antes de seguir.

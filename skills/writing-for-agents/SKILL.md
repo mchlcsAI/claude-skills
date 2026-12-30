@@ -2,11 +2,11 @@
 origin: native
 type: skill
 status: active
-version: "1.0.0"
+version: "1.2.0"
 kind: skill-proc
 resolver-status: exposed
 name: writing-for-agents
-description: "Use when: escrever ou editar qualquer documento que um AGENTE consome — SKILL.md, CLAUDE.md/AGENTS.md, arquivo de policy, doc alcançado por ponteiro. Trata a redação como alavanca de comportamento: pointer fraco é bug de variância, não de conteúdo. Diferente de [content-design](../content-design/SKILL.md) (estrutura de texto para HUMANO ler) e de [voice-registers](../voice-registers/SKILL.md) (voz); writing-for-agents é redação para consumo por modelo. skillify decide quando um workflow repetido vira skill, diagnose depura falha em execução e content-design-review audita texto para humano: redigir uma SKILL.md, consertar skill que não dispara e enxugar policy inchada é aqui."
+description: "Use when: redigir SKILL.md, CLAUDE.md/AGENTS.md, policy ou doc por ponteiro que um AGENTE consome, consertar skill que não dispara, enxugar policy inchada. Texto para humano é `content-design`; voz, `voice-registers`."
 triggers:
   positive:
     - "editar SKILL.md"
@@ -17,7 +17,7 @@ triggers:
     - "texto para humano ler (artigo, thread, resumo)"
     - "revisão de voz/tom (use voice-registers)"
 consolidated-by: orphan-audit-2026-10-05 (absorveu wait-what como modo)
-updated: 2026-10-25
+updated: 2026-12-22
 effort: medium
 reads: []
 writes: []
@@ -28,6 +28,7 @@ reviewed-scope: "Revisao 2026-10-25: linha duplicada do ambiente fundida em Poda
 
 > Adaptado de `mattpocock/skills` → `productivity/writing-for-agents` (2026-08-30).
 > Mecânica específica de skill: [SKILL-MECHANICS](SKILL-MECHANICS.md).
+> Revisar um prompt existente (chat ou persistido) e devolver versão melhor: carregue [prompt-review](prompt-review.md).
 
 Referência para qualquer documento que um agente consome. A embalagem muda; a
 redação não. As mesmas alavancas tornam cada um previsível — porque o agente
@@ -115,6 +116,8 @@ Todo step termina num **completion criterion**. Duas propriedades:
 
 Os critérios mais fortes são checáveis **e** exaustivos.
 
+Skill de disciplina (regra que o agente contorna sob pressão) precisa de tabela **racionalização → resposta** com as desculpas literais do pressure test do evolve MODO SKILLIFY PASSO 3. Regra sem contra-argumento para a desculpa comum é contornada.
+
 ## Quando fazer split
 
 Split gasta uma das duas cargas. Só quando o corte paga:
@@ -179,8 +182,10 @@ com o alvo positivo.
   discordam sobre o default, e resolvem rodando o doc, não debatendo. Quando a
   frase falha, delete a frase inteira em vez de aparar palavras. O teste também
   avalia leading word: palavra fraca demais para bater o default (*seja minucioso*
-  quando o agente já é meio-minucioso) é no-op, e o conserto é palavra mais forte
-  (*implacável*), não outra técnica.
+  quando o agente já é meio-minucioso) é no-op, e o conserto é tornar o alvo concreto
+  e checável, não subir a ênfase: palavra mais forte faz a regra disparar fora do caso.
+- Regra não óbvia traz o **porquê** numa oração. Motivo, exemplo e calibração de
+  ênfase: [prompt-review](prompt-review.md) §Checklist, itens 4 e 5.
 
 ## Quando NÃO usar
 
@@ -197,6 +202,8 @@ Na porta `escrita`, esta skill é pré-passo para skill ou policy; content-desig
 
 O corte é o **leitor**, não o formato: um `README` que só um humano lê segue
 content-design; uma `description` de skill que só um agente lê segue esta.
+
+Trata a redação como alavanca de comportamento: pointer fraco é bug de variância, não de conteúdo. evolve (MODO SKILLIFY) decide quando workflow vira skill; diagnose depura falha em execução; content-design-review audita texto para humano.
 
 ## Modos absorvidos
 
@@ -217,3 +224,6 @@ content-design; uma `description` de skill que só um agente lê segue esta.
 - **Cache do ambiente**: doc que reafirma `--help` ou layout de diretório → deixe o lookup para o ambiente.
 - **No-op aparado**: frase que não muda o default mantida com palavras cortadas → delete a frase inteira.
 - **Leitor humano**: aplicar esta skill a texto que só humano lê → use `content-design`.
+- **Skill de um run só**: escrita a partir de uma execução, carrega nome de arquivo e detalhe do repo. Guarde o run como evidência e generalize para a classe de tarefa.
+- **"Enxugar" como meta**: o agente otimiza tamanho e corta função. Pode com o teste no-op, frase a frase, nunca com meta de linhas.
+- **Regra de disciplina sem contra-argumento**: a desculpa comum do agente passa livre → falta linha "racionalização → resposta" ou regra que a feche; rode o pressure test (evolve MODO SKILLIFY PASSO 3) antes de declarar a skill pronta.

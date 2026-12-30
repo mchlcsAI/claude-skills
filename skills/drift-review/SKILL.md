@@ -5,30 +5,33 @@ status: active
 kind: skill-proc
 resolver-status: exposed
 name: drift-review
-description: "Use when auditing docs vs code/config inconsistencies, before releases, after >500-line refactors, or weekly on Fridays. Scans for broken references, stale config, orphan agents — auto-fixes mechanical drift, flags semantic drift for human decision. shipping-checklist covers deploy readiness, not docs-vs-code consistency, so the pre-release drift audit is here; semantic drift with no human owner to decide it is out of scope."
+description: "Use when auditing docs vs code/config inconsistencies, sweep geral, before releases, after >500-line refactors, or weekly on Fridays. Scans for broken references, stale config, orphan agents; auto-fixes mechanical drift, flags semantic drift for a human. Deploy readiness is shipping-checklist."
 skill: drift-review
-version: 1.2
+version: 1.5.2
 author: Nexus Agent System
 tags: [review, drift, sync, docs, config, maintenance]
-updated: 2026-09-24
+updated: 2026-12-24
 consolidated-by: R3 (absorveu check-resolvable, score-drift, governance-audit, 12-factor-check como modos)
 reads:
   - 04-SYSTEM/automation/agents/
   - 03-RESOURCES/wiki-index.md
-writes: []
+writes:
+  - "projeto alvo: só em modo safe-fix e só fixes elegíveis; audit não escreve aqui"
+  - "DRIFT-REPORT-<timestamp>.md: relatório; único arquivo gravado em audit"
 triggers:
   positive:
     - "auditar docs vs code/config"
     - "antes de release"
     - "após refactor >500 linhas"
     - "semanal sexta"
+    - "sweep geral do projeto"
   negative:
     - "drift semântico sem dono humano"
     - "código recém-escrito sem baseline"
 
-reviewed-scope: "checagem mecanica + semantica: 6/6 wikilinks resolvem; 2/2 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 13 secoes, 217 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 # Skill: Drift Review
 
@@ -41,9 +44,11 @@ Varrer o repositório em busca de inconsistências entre documentação, código
 
 - **Repo pequeno sem docs/config** — sem superfície de drift, não há o que auditar.
 - **Mudança ativa em curso** (sessão editando os alvos) — drift-review em estado mutável dá falso-positivo; rodar em ponto estável.
-- **Auditoria de segurança** — drift é consistência docs-código; segurança é `security/security-audit` (`security-review` não existe).
+- **Auditoria de segurança** — drift é consistência docs-código; segurança é `fullstack-security-audit` (`security-review` não existe; `security-audit` está em quarentena, not-exposed).
 
-Disambiguation: `contradiction-sweep` varre claims contraditórios entre fontes — drift é sintaxe de consistência, sweep é semântica. Já `governance-audit` (autoridade/conformidade), `check-resolvable`, `score-drift` e `12-factor-check` **não são skills irmãs**: são ALVOs desta skill, selecionados no PASSO 0.
+Disambiguation: `connection-finder` (MODO SWEEP) varre claims contraditórios entre fontes — drift é sintaxe de consistência, sweep é semântica. Já `governance-audit` (autoridade/conformidade), `check-resolvable`, `score-drift` e `12-factor-check` **não são skills irmãs**: são ALVOs desta skill, selecionados no PASSO 0.
+
+Readiness de deploy é `shipping-checklist`, não consistência docs×código, por isso a auditoria de drift pré-release fica aqui. Drift semântico sem dono humano para decidir fica fora de escopo.
 
 
 ## Condições de Ativação
@@ -69,6 +74,21 @@ locais por etapa.
 
 ---
 
+## Política de escrita (herdada por todos os modos)
+
+Vale para DOCS-VS-CÓDIGO e para todo modo carregado no PASSO 0. Modo pode
+restringir a política, nunca ampliá-la. Sem pedido explícito de `safe-fix`, roda `audit`.
+
+- **`audit`** (default): só leitura. Nenhuma escrita no projeto alvo. O relatório é o único arquivo gravado.
+- **`safe-fix`**: escreve só fixes elegíveis pelo critério do modo. DOCS-VS-CÓDIGO usa o PASSO 3; sweep usa §Critério de certeza de `sweep-geral`.
+- **Proibido em qualquer modo:** alterar lógica, contrato público ou arquivo gerado (rebuild, não edição); deletar; commit; push.
+
+O campo `writes:` do frontmatter declara esta mesma política. Ele é advisory
+para `skill-proc` (`check-skill-frontmatter.py` só exige presença; `harness-audit.py`
+checa paths de `writes:` apenas em `kind: agent`), por isso a regra vive no corpo.
+
+---
+
 ## Protocolo de Execução
 
 ### PASSO 0 — Selecionar ALVO (obrigatório antes do PASSO 1)
@@ -77,16 +97,21 @@ Leia o pedido e escolha **exatamente um** ALVO. Se o ALVO for diferente de
 DOCS-VS-CÓDIGO, carregue o spec do modo em §Modos absorvidos e execute-o com
 esta skill como base — não siga para o PASSO 1.
 
+**Precedência** (quando o pedido casa mais de uma linha, a primeira que casar vence):
+1. pedido amplo ou de projeto inteiro → SWEEP GERAL;
+2. pedido específico de link ou path → RESOLVER;
+3. docs vs código → DOCS-VS-CÓDIGO (default).
+
 | Pedido menciona | ALVO | Ação |
 |---|---|---|
-| docs desatualizados, config obsoleta, referência quebrada, release, pós-refatoração, cron de sexta | **DOCS-VS-CÓDIGO** (default) | seguir PASSO 1 abaixo |
+| docs desatualizados, config obsoleta, release, pós-refatoração, cron de sexta | **DOCS-VS-CÓDIGO** (default) | seguir PASSO 1 abaixo |
+| varrer projeto inteiro, quebrado/inconsistente/ineficiente/obsoleto, sweep geral, "find everything broken" | **SWEEP GERAL** | carregar `sweep-geral` |
 | link/wikilink quebrado, path que não resolve, dead-ref, capitalização, archive | **RESOLVER** | carregar `check-resolvable` |
 | agente saiu do papel, identidade de agente, gates D1–D5, score de drift de agente | **IDENTIDADE/SCORE** | carregar `score-drift` |
 | autoridade, conformidade de norma, policy layer, audit layer, intent boundary | **AUTORIDADE/GOVERNANÇA** | carregar `governance-audit` |
 | confiabilidade de agente, produção, 12-factor | **12-FACTOR** | carregar `12-factor-check` |
 
-Ambíguo entre dois ALVOs → rodar o default e citar no relatório qual outro ALVO
-ficou de fora. Nunca rodar dois no mesmo passe.
+Cite no relatório qual outro ALVO ficou de fora. Nunca rodar dois no mesmo passe.
 
 ### PASSO 1 — Varredura Estrutural `[script]`
 
@@ -98,14 +123,14 @@ Saída JSON: `counts`, `scanned` (denominadores: docs, scripts, agentes; conferi
 antes de aceitar "0 findings") e `findings` (`code`, `path`, `detail`). Exit 1 =
 há finding. Checagens:
 
-| Código | O que pega |
-|---|---|
-| `AGENT_UNREGISTERED` / `AGENT_FILE_MISSING` | `agents/active/*.md` vs `runtime/agent-contracts.json`, nos dois sentidos |
-| `AGENT_NOT_INSTALLED` / `AGENT_INSTALL_DIVERGES` | agente ativo sem `~/.claude/agents/<nome>.md` apontando para ele |
-| `PATH_MISSING` | path em code span (`.py/.sh/.md/.json`) em agents/skills/workflows que não existe em lugar nenhum; wikilink fica com `check-links.py`. Histórico não conta: proveniência `x` @ `<sha>`, linha de changelog, `reviewed-scope:` e linha com `<!-- drift:ok: motivo -->` (caminho de outro projeto, exemplo, incidente passado) |
-| `VENDOR_MISSING` / `VENDOR_MODIFIED` | arquivo listado num `UPSTREAM.json` sumiu ou não bate mais com o blob SHA da tag; vendorizado intacto fica isento de `PATH_MISSING` e do gate de frontmatter |
-| `SCRIPT_NO_DOCSTRING` | `04-SYSTEM/scripts/*.py` sem docstring, `*.sh` sem comentário de cabeçalho |
-| `NO-UPDATED` / `STALE` | `updated:` ausente, inválido ou mais velho que `--stale-days` (90). Nunca mtime: reseta em checkout/sync |
+| Código                                           | O que pega                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AGENT_UNREGISTERED` / `AGENT_FILE_MISSING`      | `agents/agents/*/*.md` vs `runtime/agent-contracts.json`, nos dois sentidos                                                                                                                                                                                                                                                  |
+| `AGENT_NOT_INSTALLED` / `AGENT_INSTALL_DIVERGES` | agente ativo sem `~/.claude/agents/<nome>.md` apontando para ele                                                                                                                                                                                                                                                             |
+| `PATH_MISSING`                                   | path em code span (`.py/.sh/.md/.json`) em agents/skills/workflows que não existe em lugar nenhum; wikilink fica com `check-links.py`. Histórico não conta: proveniência `x` @ `<sha>`, linha de changelog, `reviewed-scope:` e linha com `<!-- drift:ok: motivo -->` (caminho de outro projeto, exemplo, incidente passado) |
+| `VENDOR_MISSING` / `VENDOR_MODIFIED`             | arquivo listado num `UPSTREAM.json` sumiu ou não bate mais com o blob SHA da tag; vendorizado intacto fica isento de `PATH_MISSING` e do gate de frontmatter                                                                                                                                                                 |
+| `SCRIPT_NO_DOCSTRING`                            | `04-SYSTEM/scripts/*.py` sem docstring, `*.sh` sem comentário de cabeçalho                                                                                                                                                                                                                                                   |
+| `NO-UPDATED` / `STALE`                           | `updated:` ausente, inválido ou mais velho que `--stale-days` (90). Nunca mtime: reseta em checkout/sync                                                                                                                                                                                                                     |
 
 Env vars: não se aplica ao vault (sem `example.env`; as env vars dos scripts são
 chaves internas de teste e hook). Fica com o modelo só o que exige leitura: se
@@ -113,17 +138,27 @@ o script **faz** o que a docstring diz vai para o PASSO 2.
 
 ### PASSO 2 — Detecção de Drift Semântico
 Para cada agente, compare:
-- Corpo de `agents/active/<slug>.md` (a instrução do agente) vs. descrição em
-  `AGENTS.md` — divergem?
+- Corpo de `agents/agents/<slug>/<slug>.md` (a instrução do agente) vs. `description` do
+  próprio frontmatter, `agent-contracts.json` e linha em `moc-agentes.md` — divergem?
 - Exemplo de uso na documentação vs. comportamento atual (baseado em evals recentes)?
 - Skills referenciadas vs. skills existentes em `skills/`?
 
-### PASSO 3 — Auto-Fix
-Corrija automaticamente (sem perguntar):
+Histórico de commits aponta suspeito, não decide qual lado está certo; sem fonte canônica declarada ou comportamento verificável → reportar, não escolher lado. Comandos:
+```bash
+git log -1 --format=%H -- <doc>      # último commit do doc
+git log -1 --format=%H -- <código>   # último commit da mudança de código relevante
+git merge-base --is-ancestor <sha-doc> <sha-código>
+```
+Doc cujo último commit é ancestral da mudança de código é suspeito. Sem histórico
+(arquivo novo, rename, path sem commit) → reporte "não dá para dizer"; não chute.
+
+### PASSO 3 — Auto-Fix (só em `safe-fix`)
+Em `safe-fix`, corrija sem perguntar só o que tem destino único e inequívoco.
+Em `audit` nada disto é escrito: cada item vira achado do PASSO 4.
 - Arquivo renomeado mas não atualizado nas referências → atualiza referências
 - Entrada faltando em `example.env` → adiciona com placeholder
 - Agente faltando no diagrama de arquitetura → adiciona entrada
-- Path quebrado em `.md` → marca como `[LINK QUEBRADO - <caminho-esperado>]`
+- Link ou path quebrado em `.md` → corrige só se existir um único destino com o nome e o conteúdo esperados. Zero ou mais de um candidato → PASSO 4. Nunca apenas sinalizar o link no lugar do fix: isso cala o checker sem corrigir o defeito.
 
 ### PASSO 4 — Relatório de Drift Não-Automático
 Para cada item que requer decisão humana:
@@ -175,8 +210,8 @@ Ação recomendada: corrigir asserções do teste ou reescrever o critério
 
 ## Completion
 
-- [ ] PASSO 1 varredura estrutural completa (paths, agents, env vars, staleness por frontmatter)
-- [ ] PASSO 2 drift semântico comparado (corpo do agente vs AGENTS.md, skills refs vs skills/)
+- [ ] PASSO 1 varredura estrutural completa (paths, agents, staleness por frontmatter)
+- [ ] PASSO 2 drift semântico comparado (corpo do agente vs frontmatter, contrato e moc-agentes, skills refs vs skills/)
 - [ ] PASSO 3 auto-fix aplicado apenas em drift mecânico (refs, paths, diagramas)
 - [ ] PASSO 4 relatório de drift não-automático gerado com Impacto + Ação recomendada
 - [ ] Staleness medido por `updated:` frontmatter, não mtime
@@ -190,15 +225,13 @@ Ação recomendada: corrigir asserções do teste ou reescrever o critério
 ---
 
 ## Restrições
-- NUNCA auto-fix em lógica de agente (corpo do `.md`) — apenas estrutura/config
-- NUNCA delete arquivos durante o drift review — apenas sinaliza
-- Se >20 items de drift forem encontrados: alerte antes de auto-fix (pode indicar problema maior)
+- Mais de 20 itens de drift: avise antes do auto-fix, porque esse volume pode indicar um problema maior por trás.
 
 ## Pitfalls
 
-1. **mtime menta para staleness:** `stat -f %m` (mtime) reseta em git checkout/sync e mostra arquivos stale como fresh. Sempre medir staleness por frontmatter `updated:` campo. Achado 2026-06-20: 6 governance files com `updated:` >30d apareciam fresh por mtime.
+1. **mtime mente para staleness:** `stat -f %m` (mtime) reseta em git checkout/sync e mostra arquivos stale como fresh. Sempre medir staleness por frontmatter `updated:` campo. Achado 2026-06-20: 6 governance files com `updated:` >30d apareciam fresh por mtime.
 
-2. **Agent files são `.md` não `.py`:** Em vault-michel, agentes são markdown em `04-SYSTEM/automation/agents/`, não Python. Adaptar paths do PASSO 1 conforme projeto. Filtrar templates/READMEs/project-setup/docs — não são agentes reais.
+2. **Agent files são `.md` não `.py`:** Em vault-michel, agentes são markdown em `04-SYSTEM/automation/agents/`, não Python. O script do PASSO 1 já cobre isso no vault; em outro repo, varra os paths dele. Filtrar templates/READMEs/project-setup/docs — não são agentes reais.
 
 3. **Ref-graph walk para fecho transitivo:** Para cobertura dinâmica de drift em docs estruturais, não depender só de lista hardcoded. Walk CLAUDE.md → refs → refs-das-refs (prof. 2) descobre referências novas automaticamente. Dead-refs do walk → rodar `check-resolvable` antes de reportar (distingue quebrado real de capitalização/archive).
 
@@ -215,3 +248,4 @@ Ação recomendada: corrigir asserções do teste ou reescrever o critério
 - **MODO ALVO = IDENTIDADE/SCORE** — [score-drift](score-drift.md)
 - **MODO ALVO = AUTORIDADE/GOVERNANÇA** — [governance-audit](governance-audit.md)
 - **MODO ALVO = 12-FACTOR** — [12-factor-check](12-factor-check.md)
+- **MODO ALVO = SWEEP GERAL** — [sweep-geral](sweep-geral.md)

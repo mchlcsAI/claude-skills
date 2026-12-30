@@ -5,14 +5,14 @@ status: active
 kind: skill-proc
 resolver-status: exposed
 name: tooling-eval
-description: "Use when: avaliar adotar tool/MCP/skill externa — gera nota padronizada (encaixe no vault, overlap com existente, check de segurança fork/supply-chain, checklist de adoção humana). Diferente de analyzing-indicators-of-compromise (IoC de segurança); tooling-eval é adoção de ferramenta."
+description: "Use when: avaliar adotar tool/MCP/skill externa — gera nota padronizada (encaixe no vault, overlap com existente, check de segurança fork/supply-chain, checklist de adoção humana)."
 skill: tooling-eval
 version: 1.0
 trigger: "@tooling-eval [tool] · 'avaliar ferramenta' · 'vale adotar X?'"
 effort: low
 tags: [tooling, eval, scout, security, adoption]
 attach: scout
-updated: 2026-07-06
+updated: 2026-12-22
 reads: []
 writes:
   - 04-SYSTEM/record/wiki/
@@ -26,11 +26,11 @@ triggers:
     - "ferramenta já adotada"
     - "escolha reversível trivial"
 
-reviewed-scope: "checagem mecanica + semantica: 1/1 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 6 secoes, 73 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
- Skill: tooling-eval
+# Skill: tooling-eval
 
 ## Quando NÃO usar
 
@@ -57,7 +57,7 @@ Seções fixas:
 5. **Antes de adotar (decisão humana)** — checklist `[ ]`.
 
 ## Regra
-NUNCA instalar/adotar autonomamente. Skill só PRODUZ a nota. Adoção = humano.
+A skill só produz a nota. Instalar ou adotar é decisão humana, porque tool externa traz risco de supply-chain.
 
 ## Completion
 

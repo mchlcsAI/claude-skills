@@ -7,13 +7,13 @@ resolver-status: exposed
 name: prototype
 description: "Build a throwaway prototype to flesh out a design — terminal app for state/logic questions, or UI variants for look questions. Use when answering a design question cheaply."
 skill: prototype
-version: 1.0
+version: 1.2
 author: Nexus Agent System
 source: mattpocock/skills (prototype)
 trigger: ['/prototype', '@prototype']
 effort: low
 tags: [prototype, throwaway, design, logic, ui, terminal, variants]
-updated: 2026-07-06
+updated: 2026-12-25
 reads: []
 writes:
   - 06-GENERATED/tasks/lessons.md
@@ -24,11 +24,11 @@ triggers:
     - "variantes de UI para look"
   negative:
     - "código de produção"
-    - "spike com spec definida (implement)"
+    - "spike com spec definida (spec-lifecycle FASE 5)"
 
-reviewed-scope: "checagem mecanica + semantica: 6/6 wikilinks resolvem; 2/2 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 10 secoes, 160 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 # Skill: Prototype
 
@@ -58,7 +58,7 @@ Ative quando:
 - "What should this look like?" → UI branch
 - Antes de implementar feature complexa sem clareza
 
-NÃO ative para: features já especificadas (→ /implement); hotfixes; refactors.
+NÃO ative para: features já especificadas (→ spec-lifecycle FASE 5); hotfixes; refactors.
 
 ---
 
@@ -73,6 +73,11 @@ declarar a suposição no topo.
 **Forma:** terminal app, não UI — o modelo de estado é o objeto de estudo.
 Entrada JSON/CLI mínima, saída em prints ou JSON. Sem framework: stdlib ou lib
 mínima de estado.
+
+**Alternativa, quando quem responde não programa:** um único arquivo HTML que abre
+com duplo clique. Botões de ação livre e abas de cenários guiados: cada aba descreve
+a situação, reinicia o estado e lista os botões na ordem. Mostre o estado completo
+após cada clique. Fonte: `LOGIC.md` de mattpocock/skills v1.2 (MIT).
 
 **Validar:** (1) o modelo comporta os casos que o design promete? (2) as
 transições são exaustivas — todo input tem handler? (3) os invariantes se mantêm
@@ -109,7 +114,11 @@ lição em `06-GENERATED/tasks/lessons.md`.
 3. **No persistence by default.** State em memória. DB só se a pergunta envolve DB (scratch DB com nome "PROTOTYPE — wipe me").
 4. **Skip the polish.** Sem testes, sem error handling além do runnable, sem abstrações.
 5. **Surface the state.** Após cada action (logic) ou variant switch (UI), print/render full relevant state.
-6. **Delete or absorb when done.** Resposta capturada → delete prototype ou fold na real code.
+6. **Delete or absorb when done.** Resposta capturada → delete prototype ou fold na real code. Antes de apagar, commite o protótipo numa branch descartável fora da main e deixe ponteiro para ela no ADR ou NOTES.md: o protótipo é fonte primária da decisão.
+7. **Uma sentada.** Passou disso, a pergunta era grande demais: divida.
+8. **Resposta vai para main; código não.** Registre o veredito em 1 linha em commit, ADR ou issue. Guarde o código em branch `prototype/<nome>` e nunca faça merge; a issue de implementação aponta para a branch.
+9. **Sessão separada.** Rode o protótipo fora da sessão principal (`handoff`) e traga só a resposta.
+10. **Variantes de UI diferem em estrutura e hierarquia**, não em cor ou texto. A escolha entre variantes é do humano, nunca do agente.
 
 ---
 
@@ -119,7 +128,7 @@ lição em `06-GENERATED/tasks/lessons.md`.
 - [ ] Pergunta explicitamente escrita no topo do prototype
 - [ ] 1 comando para rodar
 - [ ] State surfaced após cada action/switch
-- [ ] Resposta capturada (commit message, ADR, NOTES.md, ou conversa)
+- [ ] Resposta capturada (commit message, ADR, NOTES.md, ou conversa) e protótipo guardado em branch descartável, com ponteiro no ADR/NOTES.md
 - [ ] Prototype deletado ou absorvido na real code
 
 ## Failure modes
@@ -143,18 +152,9 @@ Após cada execução:
 
 ---
 
-## Restrições
-
-- NUNCA adicione testes ao protótipo
-- NUNCA wire DB real (use in-memory ou scratch)
-- NUNCA generalize além da pergunta
-- NUNCA deixe protótipo rotting no repo — delete ou absorva
-
----
-
 ## Relacionado
 
 - [spec-lifecycle](../spec-lifecycle/SKILL.md) — spec antes de implementar; prototype antes de spec
 - [tdd](../tdd/SKILL.md) — TDD durante implementação, não protótipo
-- [implement](../implement/SKILL.md) — implementação após prototype validar design
+- [spec-lifecycle](../spec-lifecycle/SKILL.md) FASE 5 — implementação após prototype validar design
 - matt-pocock-skills-14-analysis — fonte original

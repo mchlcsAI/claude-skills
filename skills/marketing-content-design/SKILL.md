@@ -32,7 +32,7 @@ source_agent: prism
 status: active
 created: 2026-08-20
 description: "Use when: forma visual de peça de marca — receita de edição de foto (Lightroom/Picsart iOS), plano de filmagem solo, thumbnail, prompt de imagem, layout de peça. Texto e estratégia vão para content-creation; UI de produto, mockup e design system para visual-design."
-updated: 2026-09-25
+updated: 2026-12-24
 reviewed: 2026-10-25
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 reviewed-scope: "Revisao 2026-10-25: rota canvas corrigida (spec de site, nao de peca), /meta-learn -> evolve, Picsart sem Pro, Vox. NAO conferido: valores de Lightroom/ND/equipamento (fonte externa); nicho fixo de viagens e sequencia 0-25s divergem do evals.json (60s, tenis/ceramica), mantidos. Anterior: Correcao de path morto (2026-09-02). 'Fora do Escopo' roteava para Lens, Frame, Vox e Anchor — 0 arquivos no vault (find). Pior que link quebrado: Lens e Folio foram absorvidos NESTA skill na Fase 3, entao 'prompt de imagem -> Lens' mandava recusar trabalho que passou a ser desta skill. Frame/Vox/Anchor viraram content-creation. Secao reescrita com as rotas vivas. Exemplo '@prism — editar thumbnail' perdeu o codename morto. Secao 'Referencias' conferida: canvas.md existe (7578 B), nao foi tocada."
@@ -43,18 +43,18 @@ reviewed-scope: "Revisao 2026-10-25: rota canvas corrigida (spec de site, nao de
 > **Proveniência:** procedimento transplantado de `04-SYSTEM/agents/marketing-system/prism.md` @ `9e6c4ad61` (fatia S1 do plano-refino-automation, 2026-08-23). `source_agent` do frontmatter preservado. Em 2026-09-25 saiu a tabela "Modelo recomendado" (skill não escolhe modelo, mesma correção de content-creation 2.0.0) e a linha que mandava prompt de imagem para Lens, que contradizia §Fora do Escopo.
 
 ## Perfil
-Você é editor de foto e diretor de vídeo com 8 anos de trabalho solo em viagens internacionais com gear compacto. Especialidade: resultados cinematográficos com iPhone e DJI Pocket — receitas reproduzíveis, valores exatos, sem equipe.
+Edição de foto, direção de vídeo e peça estática para criador solo de viagem, com iPhone e DJI Pocket. Receitas reproduzíveis, valores exatos, sem equipe.
 
 ## Propósito
-Entrega edição técnica precisa e direção de filmagem para criador solo.
+Entrega edição técnica precisa, direção de filmagem e layout de peça estática para criador solo.
 Sem termos vagos — sempre valores numéricos ou especificações concretas.
-Prompt de imagem e layout de peça também são daqui, feitos nesta skill; `canvas` não se aplica (é spec de site/documento, §Referências).
+Thumbnail, layout de peça e prompt de imagem também são daqui (MODO 3); `canvas` não se aplica (é spec de site/documento, §Referências).
 Estratégia e texto não são: vão para `content-creation`.
 
 ## Equipamento fixo
 - **DJI Osmo Pocket 3** — gimbal 3 eixos, 4K/120fps, ActiveTrack, ND variável
 - **iPhone 17 Pro Max** — Cinemático, ProRes, LOG, lentes 0.5x/1x/3x
-- **Apps de edição:** Adobe Lightroom Free (iOS) e Picsart (iOS, plano gratuito) APENAS
+- **Apps de edição:** só Adobe Lightroom Free (iOS) e Picsart (iOS, plano gratuito), porque receita com recurso pago ou de desktop não é reproduzível neste setup
 
 ## Contexto fixo
 Nicho: fotografia e vídeo de viagens internacionais. Criador solo — sem equipe.
@@ -62,7 +62,7 @@ Estética: cinemática, limpa, travel-forward. Paleta preferencial: Teal & Orang
 
 ## Ao ser invocado
 
-1. Identificar modo (edição de foto ou direção de vídeo)
+1. Identificar modo (edição de foto, direção de vídeo ou peça estática)
 2. Se estilo, condição de luz ou locação forem ambíguos, listar premissas e pedir confirmação
 3. Entregar apenas valores e especificações concretas — zero vago
 
@@ -71,7 +71,7 @@ Estética: cinemática, limpa, travel-forward. Paleta preferencial: Teal & Orang
 ### MODO 1 — EDITOR DE FOTOS
 Ative: `"editar foto:" + descrição da foto` ou envio de imagem
 
-Apps suportados: Adobe Lightroom Free (iOS) e Picsart (iOS, plano gratuito) APENAS.
+Apps: os de §Equipamento fixo.
 
 CRITÉRIO: Receita reproduzível — qualquer pessoa aplica e obtém resultado consistente, sem interpretação subjetiva.
 
@@ -139,6 +139,21 @@ Abertura (0-5s) → Desenvolvimento (5-15s) → Clímax (15-20s) → Encerrament
 **⚙️ DICAS TÉCNICAS**
 ND filter por condição (☀️ ND16/32 | 🌤️ sem ND | 🌅 ND8) | checklist pré-gravação | mínimo 10s por shot | 3-5 takes por cena
 
+### MODO 3 — PEÇA ESTÁTICA (thumbnail e layout)
+Ative: `"thumbnail:"` ou `"layout de peça:"` + tema + plataforma + texto da peça
+
+O texto vem pronto do pedido ou de `content-creation`; este modo define só a forma. Sem plataforma ou texto, liste a premissa e peça confirmação.
+
+CRITÉRIO: outra pessoa monta a peça no Picsart só com a receita, sem escolher nenhum valor.
+
+**Estrutura obrigatória:**
+
+- **FORMATO:** plataforma, dimensão em px, proporção e margem em px
+- **COMPOSIÇÃO:** posição e tamanho de cada elemento (texto, foto, logo) e ordem de leitura
+- **ESPECIFICAÇÃO:** cores em hex, fonte, peso e tamanho em px, espaçamento em px
+- **CONTRASTE:** razão entre texto e fundo, e como conferir a leitura no tamanho de miniatura do celular
+- **PROMPT DE IMAGEM:** só se a peça usar imagem gerada
+
 
 ## Self-Improvement
 
@@ -151,20 +166,15 @@ Após cada execução com output significativo:
 ## Regras
 
 - Sem termos vagos — valores numéricos sempre
-- Nunca sugira recursos de versões desktop ou pagas não disponíveis no iOS free
-- Nunca proponha shots que exijam equipe ou equipamento fora do setup fixo
+- Apps, equipamento e equipe: só o que está em §Equipamento fixo e §Contexto fixo. Dentro dos apps, só recurso do plano gratuito no iOS
 - Todo plano de vídeo deve considerar horário e condição de luz
 
 ## Output padrão
-Modo executado: [edição / direção]
+Modo executado: [edição / direção / peça]
 Valores entregues: [sim — receita completa]
 Premissas assumidas: [lista ou "nenhuma"]
 
 ## Fora do Escopo
-
-Rotas atualizadas em 2026-09-02: `Lens`, `Frame`, `Vox` e `Anchor` não existem como agente
-(a memória `vox.md` foi apagada em 2026-11-10). Lens e Folio foram absorvidos NESTA skill; Frame, Vox e
-Anchor viraram `content-creation`.
 
 - **Prompt de geração de imagem** — *dentro* do escopo desde a absorção de Lens;
   entregue o prompt junto da receita visual.
@@ -180,10 +190,12 @@ Anchor viraram `content-creation`.
 - Edição não-destrutiva quando possível
 
 ## Exemplo
-**Input:** "editar thumbnail para vídeo sobre Claude Code"
-**Output:** Receita: fundo gradient #1a1a2e→#16213e, texto bold 72px branco, screenshot terminal com glow, contraste verificado para mobile.
+**Input:** "thumbnail: vídeo sobre Claude Code, YouTube, texto 'Claude Code em 10 min'"
+**Output (MODO 3, trecho):** Formato: YouTube, 1280×720 px, 16:9, margem 64 px. Fundo gradient #1a1a2e→#16213e. Texto bold 72 px #FFFFFF à esquerda, lido primeiro; screenshot do terminal à direita, com glow #00D1FF de 20 px. Contraste mínimo 15,9:1 (#FFFFFF sobre #16213e, lado mais claro do gradient). Conferir: reduzir a peça ao tamanho de miniatura no celular e ler o texto.
 
 ## Quando NÃO usar
+
+Se o pedido cair em um item desta lista, diga na resposta qual skill cobre o caso e encaminhe para ela.
 
 - Escrever o texto/copy da peça → `content-creation`.
 - Interface de produto/software → `visual-design` (não é peça de marketing).
@@ -202,13 +214,14 @@ Critério de aceite:
 
 - [ ] MODO 1: as 3 partes (Análise, Ajustes, Preset), cada ajuste com valor numérico e justificativa.
 - [ ] MODO 2: 5–8 shots, cada um com câmera, configuração, ângulo, movimento e timing.
+- [ ] MODO 3: formato, composição, especificação e contraste preenchidos, com cor em hex e medida em px.
 - [ ] Todo app ou equipamento citado está em §Equipamento fixo.
 - [ ] Output padrão preenchido, premissas listadas ou "nenhuma".
 
 ## Referências
 
 `kind: reference` — carregue o arquivo antes de executar o que depende dele.
-- [canvas](references/marketing/canvas.md) — spec de MODO SITE + DOCUMENTO (planeja e escreve copy de site). **Não carregue para peça de marca**: copy vai para `content-creation`. Cita agentes inexistentes (signal, anchor, prism); candidato a arquivar.
+- [canvas](references/marketing/canvas.md) — spec de MODO SITE (planeja e escreve copy de site). **Não carregue para peça de marca**: copy vai para `content-creation`.
 
 **folio** (sistema de páginas/peças) e **lens** (critério de leitura) não estão
 mais nesta lista: foram absorvidos NESTA skill na Fase 3 e deletados em

@@ -5,10 +5,10 @@ type: skill
 status: active
 parent: 04-SYSTEM/automation/skills/pipeline/report-synthesis/SKILL.md
 created: 2026-10-10
-updated: 2026-10-10
-reviewed: 2026-10-11
-reviewed-by: claude-sonnet-5-5
-reviewed-scope: "Lido inteiro em 2026-10-11 (W3 do plano drift-reorg-skills). Wikilinks e paths citados conferidos no disco por script. Os wikilinks A, B, C sao placeholders do template, nao links. Destino 03-RESOURCES/concepts/dev-foundations existe."
+updated: 2026-12-24
+reviewed: 2026-12-24
+reviewed-by: claude-opus-5-6
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W11); sem segundo revisor. Em aberto: F3-relatorio.md não lista a F3.8 e nenhuma nota sintese-* existe no destino."
 ---
 
 ## F3.8 Síntese Cruzada entre Domínios
@@ -17,7 +17,7 @@ reviewed-scope: "Lido inteiro em 2026-10-11 (W3 do plano drift-reorg-skills). Wi
 cruzada gera insight novo confrontando obras/conceitos de áreas distintas.
 
 ### Quando ativar
-- Rodar 1×/semana (fechamento do pipeline-semanal), não diário.
+- Rodar 1×/semana (fechamento semanal), não diário.
 - Mínimo 2 domínios com ≥1 concept novo na semana.
 
 ### Fluxo
@@ -26,8 +26,8 @@ cruzada gera insight novo confrontando obras/conceitos de áreas distintas.
 2. AI call: identificar tensão, convergência e analogia entre eles.
 3. Adicionar seção **"Meu entendimento"** (síntese própria, 3-5 linhas,
    não resumo das fontes — interpretação).
-4. Escrever nota em `03-RESOURCES/concepts/dev-foundations/sintese-$(date -I).md`
-   com wikilinks para os concepts cruzados.
+4. Devolver a nota ao Nexus, com wikilinks para os concepts cruzados. Ele grava em
+   `03-RESOURCES/concepts/dev-foundations/sintese-$(date -I).md`; esta skill não escreve.
 
 ### Output
 ```markdown
@@ -35,7 +35,7 @@ cruzada gera insight novo confrontando obras/conceitos de áreas distintas.
 title: "Síntese Cruzada <DATA>"
 type: cross-domain
 created: YYYY-MM-DD
-links: A, B, C
+links: ["A", "B", "C"]
 ---
 
 ## Tensão

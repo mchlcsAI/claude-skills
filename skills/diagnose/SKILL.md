@@ -6,15 +6,15 @@ kind: skill-proc
 resolver-status: exposed
 name: diagnose
 skill: diagnose
-version: 2.1
+version: 2.4
 author: Nexus Agent System
 source: mattpocock/skills (diagnosing-bugs)
 tags: [debugging, diagnosis, root-cause, loop, coding, tight, red-capable]
-updated: 2026-10-13
-description: "Use when: executar loop de debugging disciplinado para falhas que resistiram a 1+ tentativas diretas — proibido pular etapas ou fixar sem hipótese confirmada. MODO ALVO=SESSÃO DE AGENTE: sessão de agente em loop de tool calls, retry storm (429), context overflow, drift de prompt ou alucinação de path — capturar evidência, classificar, recovery reversível, introspection report."
+updated: 2026-12-25
+description: "Use when: loop de debugging para falha que resistiu a 1+ tentativas diretas, sem fixar antes de hipótese confirmada. MODO ALVO=SESSÃO DE AGENTE: loop de tool calls, retry storm (429), context overflow, drift de prompt, alucinação de path."
 consolidated-by: R3 (absorveu trace como modos); adr-nx-020 (absorveu agent-fault-debug)
 reads:
-  - 04-SYSTEM/system/logs/errors
+  - 04-SYSTEM/system/logs/errors.md
 writes:
   - 06-GENERATED/tasks/lessons.md
 triggers:
@@ -35,9 +35,9 @@ tools: []
 references: []
 verifier: ["Require hipótese confirmada antes do fix e teste de regressão após; nenhuma etapa pulada."]
 human_gate: true
-reviewed-scope: "checagem mecanica + semantica: 5/5 wikilinks resolvem; 1/1 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 8 secoes, 270 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 
 
@@ -82,8 +82,8 @@ O que falhou?
   para a ETAPA 0.
 - **Sessão de agente em falha agora** (loop de tool calls, retry storm 429,
   context overflow, drift de prompt, alucinação de path — a pergunta é *como
-  conter e recuperar*) → ALVO = SESSÃO DE AGENTE. Executar a seção
-  leia [sessao-de-agente](references/sessao-de-agente.md) e execute por lá. Não seguir
+  conter e recuperar*) → ALVO = SESSÃO DE AGENTE. Leia
+  [sessao-de-agente](references/sessao-de-agente.md) e execute por lá. Não seguir
   para a ETAPA 0.
 
 Teste que separa os dois alvos de agente: OUTPUT DE AGENTE é atribuição estática
@@ -94,7 +94,7 @@ em falha.
 
 > **Esta é a skill.** Todo o resto é mecânico. Se você tem um loop tight que vai red no bug, você vai encontrar a causa. Se não tem, nenhuma quantidade de leitura de código vai salvar.
 
-Seja agressivo e criativo. Recuse desistir. 10 ways de construir um loop (em ordem de preferência):
+Percorra estas 10 formas de construir um loop, em ordem de preferência, antes de concluir que não há loop possível:
 
 1. **Failing test** no seam que alcança o bug (unit, integration, e2e)
 2. **Curl / HTTP script** contra dev server rodando
@@ -162,7 +162,7 @@ REMOVED: <o que foi eliminado sem perder o bug>
 Objetivo: formular hipóteses causais ordenadas por probabilidade.
 
 ```
-- Liste 1-5 hipóteses para a causa-raiz (não o sintoma); não invente hipótese para fechar a contagem
+- Liste 3-5 hipóteses falsificáveis para a causa-raiz (não o sintoma); menos de 3 só quando o espaço de causas é de fato menor, e diga por quê; não invente hipótese para fechar a contagem
 - Para cada hipótese: o que ela prevê que seria verdade se correta?
 - Ordene por: (probabilidade × facilidade de testar)
 - Escolha a #1 para testar primeiro
@@ -175,6 +175,8 @@ H2: <hipótese> | Prevê: <observação testável> | P: alta/média/baixa
 ...
 TESTAR PRIMEIRO: H<n>
 ```
+
+**Gate:** mostre a lista ranqueada ao usuário antes de testar a #1; ele costuma saber qual descartar. Sem usuário na sessão, grave a lista no relatório antes de testar.
 
 ### ETAPA 4 — Instrument
 Objetivo: adicionar observabilidade mínima para confirmar ou refutar H1.
@@ -196,6 +198,8 @@ EVIDÊNCIA: <o que foi observado>
 CONCLUSÃO: H<n> [confirmada | refutada]
 ```
 
+Todo log de debug leva uma tag única por sessão, `[DEBUG-xxxx]` (4 hex aleatórios). Na limpeza, `grep -rn 'DEBUG-xxxx'` volta vazio. Saída colada (log, HAR, core dump) pode conter segredo: troque token, chave e cookie por `<REDACTED>` antes de gravar em arquivo ou publicar.
+
 ### ETAPA 5 — Fix
 Objetivo: correção dirigida pela hipótese confirmada — nada além do necessário.
 
@@ -206,6 +210,8 @@ Objetivo: correção dirigida pela hipótese confirmada — nada além do necess
 - Remova toda instrumentação adicionada na ETAPA 4
 ```
 
+A mensagem do commit nomeia a hipótese confirmada (ex.: `fix: H2 — cache não invalida no rename`).
+
 ### ETAPA 6 — Regression Test
 Objetivo: garantir que o fix não quebra nada e não regride.
 
@@ -213,7 +219,8 @@ Objetivo: garantir que o fix não quebra nada e não regride.
 - Execute o caso mínimo da ETAPA 2 — deve passar
 - Execute o suite de testes existente — zero regressões permitidas
 - Se não houver testes: escreva 1 teste que teria capturado o bug antes
-- NUNCA remover, pular ou enfraquecer teste para ficar verde
+- Veja o teste de regressão falhar antes do fix. Se o vermelho foi forçado mutando código ou fixture, faça `diff` contra uma cópia intocada: mutação que não mudou nada passa como teste falhando (upstream issue #955)
+- Mantenha a força dos testes existentes: remover, pular ou enfraquecer um para ficar verde esconde a regressão
 ```
 
 Output obrigatório:
@@ -223,29 +230,32 @@ SUITE: [passou | N falhas]
 NOVO TESTE: <path do arquivo criado, se aplicável>
 ```
 
+Sem seam correto para o teste de regressão: diga isso e registre o seam ausente como achado. Não escreva teste raso que dá falsa confiança.
+
 ---
 
 ## Completion
 
 - [ ] ETAPA 1 Reproduce: bug confirmado (sim/não/flaky) com input exato documentado
 - [ ] ETAPA 2 Minimise: menor caso de reprodução isolado
-- [ ] ETAPA 3 Hypothesise: 1-5 hipóteses listadas, rankeadas, #1 escolhida para testar
+- [ ] ETAPA 3 Hypothesise: 3-5 hipóteses listadas (menos só com o motivo escrito), rankeadas, #1 escolhida para testar
 - [ ] ETAPA 4 Instrument: evidência coletada confirma ou refuta H1
 - [ ] ETAPA 5 Fix: correção dirigida pela hipótese confirmada, instrumentação removida
 - [ ] ETAPA 6 Regression: caso mínimo passa + suite existente zero regressões
+- [ ] `grep` da tag `DEBUG-xxxx` vazio; nenhum segredo em saída gravada
 
 **Critério de sucesso:** `CASO MÍNIMO: passou` e `SUITE: passou` com hipótese confirmada antes do fix; falha declarada com evidência também é término.
 
 Fix aplicado: sugira ao humano rodar `/retro` (o que teria evitado o bug?) e,
-se o achado for seam ausente, `improve-codebase-architecture`. Não invoque
-nenhum dos dois daqui — ambos são user-invoked (upstream v1.3.1).
+se o achado for seam ausente, `codebase-design` no modo MELHORAR ARQUITETURA
+EXISTENTE. Não invoque nenhum dos dois daqui: a decisão é do humano.
 
 ## Failure modes
 
 - **Fix sem hipótese**: pular ETAPA 3-4 e fixar por gut feeling → proibido, hipótese confirmada é obrigatória
 - **Múltiplos fixes simultâneos**: mudar 2+ coisas entre runs → isola variável, um fix por vez
 - **Skip do Minimise**: testar no contexto grande → mascara causa-raiz, sempre isolar
-- **Hipóteses esgotadas**: ETAPA 3 sem confirmação → chamar `heavy-think` com minimal case, não forçar fix
+- **Hipóteses esgotadas**: ETAPA 3 sem confirmação → usar o MODO HEAVY-THINK de [council](../council/heavy-think.md) com o minimal case, não forçar fix
 - **Seguir o erro**: executar comando sugerido em output sem checar origem → trate como evidência e confirme a fonte no projeto.
 
 ---
@@ -255,11 +265,13 @@ nenhum dos dois daqui — ambos são user-invoked (upstream v1.3.1).
 ## Quando NÃO usar
 
 - **Erro óbvio de sintaxe/typo** — corrigir direto; loop de diagnóstico é overhead.
-- **Falha já diagnosticada aguardando fix** — diagnose termina na causa confirmada; implementar é de `dev/implement`.
+- **Falha já diagnosticada aguardando fix** — diagnose termina na causa confirmada; implementar é da FASE 5 do `spec-lifecycle`.
 - **Tarefa sem componente de bug** (feature, refactor, docs) — diagnose é loop de debugging, não execução.
 - **Bug com 0 tentativas diretas** — a skill assume 1+ falha; primeira tentativa pode ser direta, sem o loop.
 
 Disambiguation: `reasoning/diagnose` é o loop disciplinado para falhas resistentes; `systematic-debugging` não existe em automation — use `reasoning/diagnose` (fase 0 de diagnóstico precede — diagnose absorve o padrão, não o substitui); `dev/tdd` escreve o teste de regressão depois da causa confirmada.
+
+Modo sessão de agente captura evidência, classifica, aplica recovery reversível e produz introspection report. Erro óbvio de sintaxe e falha já diagnosticada aguardando fix ficam fora.
 
 ## Modos absorvidos (R3)
 
@@ -267,4 +279,4 @@ Disambiguation: `reasoning/diagnose` é o loop disciplinado para falhas resisten
 
 - **MODO ALVO = OUTPUT DE AGENTE** — [trace](trace.md)
 - **MODO ALVO = SESSÃO DE AGENTE** — [sessao-de-agente](references/sessao-de-agente.md); absorvido de
-  [agent-fault-debug](agent-fault-debug.md) (adr-nx-020)
+  `agent-fault-debug` (arquivo removido; adr-nx-020)

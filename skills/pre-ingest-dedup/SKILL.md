@@ -7,8 +7,8 @@ version: 1.7
 tags: [hook, dedup, pre-ingest, clippings, quality, bash, dedup-gap, retroactive-manifest]
 type: skill
 resolver-status: not-exposed  # design do hook; quem roda e o .sh instalado, nao esta pagina
-updated: 2026-11-10
-description: "Use when: Hook Design: pre-ingest-dedup — Detectar arquivos duplicados ou quasi-duplicados antes que entrem em 00-INBOX/clippings/ ou .raw/. Motivação: triagem 2026-05-23 detectou dois arquivos `colbymchenrycodegraph` com basenames similares — versão sem He..."
+updated: 2026-12-22
+description: "Use when: projetar ou manter o hook que detecta duplicata ou quase-duplicata antes de entrar em 00-INBOX/clippings/ ou .raw/. Dupe já no vault ou reconciliação de arquivo evaporado é `vault-reconciliation`; validar página ingerida é `ingest-verify`."
 reads:
   - 00-INBOX/clippings/.manifest.json
   - 00-INBOX/clippings/
@@ -66,68 +66,17 @@ Alternativa mais efetiva: **hook de download/importação** no Readwise ou web c
 4. Detectar quasi-duplicatas com slug normalization e file evaporation (arquivo some entre find e processamento).
 5. Emitir só os candidatos genuinamente novos.
 
-```bash
-#!/bin/bash
-# pre-ingest-dedup.sh
-# Ilustrativo. O hook instalado (04-SYSTEM/system/hooks/pre-ingest-dedup.sh) lê tool_input.file_path do JSON em stdin e não bloqueia.
-# Neste exemplo: $1 = path do arquivo recém-adicionado
-
-NEW_FILE="$1"
-NEW_BASENAME=$(basename "$NEW_FILE" .md)
-
-# 1. Exact match no manifest
-MANIFESTS=(
-  "~/Obsidian/vault-michel/.raw/.manifest.json"
-  "~/Obsidian/vault-michel/00-INBOX/clippings/.manifest.json"
-)
-for manifest in "${MANIFESTS[@]}"; do
-  if grep -qF "\"$(basename "$NEW_FILE")\"" "$manifest" 2>/dev/null; then
-    echo "DEDUP: exact match '$(basename "$NEW_FILE")' já no manifest" >&2
-    exit 2  # alerta ao agente: PostToolUse não bloqueia (a escrita já ocorreu)
-  fi
-done
-
-# 2. Prefix similarity (primeiros 40 chars do basename)
-PREFIX="${NEW_BASENAME:0:40}"
-EXISTING=$(find ~/Obsidian/vault-michel/00-INBOX/clippings/ \
-  -maxdepth 1 -name "*.md" | while read f; do
-    bn=$(basename "$f" .md)
-    [[ "${bn:0:40}" == "$PREFIX" ]] && echo "$f"
-  done)
-
-if [[ -n "$EXISTING" ]]; then
-  echo "DEDUP WARNING: basename similar detectado:" >&2
-  echo "  Novo:      $NEW_BASENAME" >&2
-  echo "  Existente: $(basename "$EXISTING" .md)" >&2
-  echo "  Ação: comparar manualmente antes de prosseguir" >&2
-  # Não bloquear (exit 0) — só alertar. Usuário decide.
-fi
-
-exit 0
-```
+Implementação: `04-SYSTEM/system/hooks/pre-ingest-dedup.sh`. Leia o arquivo instalado, não uma cópia daqui. Ele recebe `tool_input.file_path` em stdin, compara a chave com um parser JSON (o `grep` literal antigo não casava) e só alerta: PostToolUse roda depois da escrita.
 
 Prefix-match nos primeiros 40 chars captura o caso `colbymchenrycodegraph...` (com/sem Hermes Agent). Não detecta títulos completamente diferentes cobrindo mesmo conteúdo — precisaria embedding similarity (fora do escopo). Detalhe em reference.
 
 ### Registro em settings.json
 
-```json
-{
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Write",
-        "command": "bash ~/Obsidian/vault-michel/04-SYSTEM/system/hooks/pre-ingest-dedup.sh"
-      }
-    ]
-  }
-}
-```
-
-> **Nota:** o hook instalado recebe o JSON do hook em stdin (`tool_input.file_path`), sem argv. Implementação exata depende da API de hooks do Claude Code. Verificar `~/.claude/settings.json` formato atual antes de configurar.
+O registro vigente está em `.claude/settings.json`, evento PostToolUse. Confira o formato lá antes de mudar.
 
 ## Dedup-Gap Pattern (core)
 
-F1.0b manifest check declara arquivo como "novo" quando já foi ingerido antes (source page criada + original movido para `08-ARCHIVE/A/`, mas manifest entry ausente ou com key divergente). Resultado: re-triagem, desperdício de tokens. Padrão recorrente desde 2026-06-10, não exceção.
+F1.0b manifest check declara arquivo como "novo" quando já foi ingerido antes (source page criada + original movido para `08-ARCHIVE/approved/`, mas manifest entry ausente ou com key divergente). Resultado: re-triagem, desperdício de tokens. Padrão recorrente desde 2026-06-10, não exceção.
 
 ### Fix: Second-Pass Source-Page Check
 
@@ -151,7 +100,7 @@ while IFS= read -r f; do
 done < /tmp/candidates_new.txt
 ```
 
-Reduz falsos positivos em ~90% quando o dedup-gap está ativo.
+Reduz falsos positivos quando o dedup-gap está ativo (ganho não medido).
 
 ### Retroactive Manifest Entry (formato)
 

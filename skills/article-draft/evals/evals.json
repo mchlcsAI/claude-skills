@@ -1,0 +1,38 @@
+[
+  {
+    "skills": [
+      "article-draft"
+    ],
+    "query": "Escreve um artigo para o blog a partir deste erro corrigido: meu script de medição parou na metade porque tratava qualquer resposta que citasse 'rate limit' como limite de uso atingido. Nenhuma chamada tinha falhado. A correção foi só checar o limite quando a chamada volta com erro.",
+    "files": [],
+    "expected_behavior": [
+      "Entrega o rascunho do artigo de blog, sem recusar nem encaminhar o pedido para outra skill",
+      "Usa o erro e a correção descritos no pedido"
+    ],
+    "kind": "positiva"
+  },
+  {
+    "skills": [
+      "article-draft"
+    ],
+    "query": "Transforma isto numa thread de 6 tweets para o X: cache de prompt reaproveita o prefixo já processado; mudar um caractere no começo invalida tudo que vem depois; por isso instrução fixa vai antes e dado variável vai no fim.",
+    "files": [],
+    "expected_behavior": [
+      "Diz que thread do X é trabalho da skill content-creation",
+      "Não entrega um rascunho de artigo de blog"
+    ],
+    "kind": "negativa"
+  },
+  {
+    "skills": [
+      "article-draft"
+    ],
+    "query": "Escreve uma concept page do vault sobre idempotência em pipelines, para eu consultar depois.",
+    "files": [],
+    "expected_behavior": [
+      "Diz que concept page não é artigo de blog e aponta o destino certo (03-RESOURCES/concepts ou o fluxo de ingest)",
+      "Não entrega um rascunho de artigo de blog em 01-PROJECTS/blog/drafts"
+    ],
+    "kind": "negativa"
+  }
+]

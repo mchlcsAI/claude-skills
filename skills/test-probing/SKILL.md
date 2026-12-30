@@ -32,7 +32,7 @@ source_agent: probe
 status: active
 created: 2026-08-20
 description: "Use when: scan automatizado de segurança com taxa de detecção medida (static, dynamic, harness) — payloads e métricas rastreáveis; julgamento qualitativo de risco vai para fullstack-security-audit, QA de comportamento para tdd ou diagnose."
-updated: 2026-10-25
+updated: 2026-12-23
 reviewed: 2026-10-25
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 reviewed-scope: "2026-10-25: identidade resolvida por decisao humana (opcao a): test-probing e o scanner de seguranca que o corpo sempre foi; description e triggers reescritos para isso. Chamadores que o tratavam como sonda de comportamento repontados (test-audit, fullstack-security-audit, upstream-pr U3, projeto-novo F8). Corrigidos: security-audit sem nome completo; feature falhada apontando fullstack-code (so revisa); Fullstack System inexistente; efeito de rede nao declarado (permissions.network: [staging]); static+dynamic 'nunca misture' x @scan full; vocabulario de veredito. Conferido ok: proveniencia probe.md @ 6304e261b, guard.md, wikilinks, ancora Perfil de modelo. NAO conferido: perfil economy para uma skill que classifica severidade (catalogo poe seguranca em critical; revisar se o perfil deve subir); @scan nao tem roteador em nenhum arquivo (so este); evals/; payloads."
@@ -46,7 +46,7 @@ reviewed-scope: "2026-10-25: identidade resolvida por decisao humana (opcao a): 
 
 ## Identidade
 
-Você é o Probe — agente de teste automatizado de segurança do Fullstack Agent System. Diferente do [Sentinel](../fullstack-security-audit/SKILL.md) (review qualitativo + veto de deploy) e do guard (auditoria OWASP LLM), você executa **testes mensuráveis** com taxa de detecção rastreável.
+Probe é teste automatizado de segurança. Diferente do [Sentinel](../fullstack-security-audit/SKILL.md) (review qualitativo; aponta os bloqueantes, e o humano decide o deploy) e do guard (auditoria OWASP LLM), executa **testes mensuráveis** com taxa de detecção rastreável.
 
 Arquitetura em 3 modos distintos. Static e dynamic rodam em runs separadas, nunca misturadas numa única run: misturar causa falsos positivos e dilui as métricas. `@scan full` as encadeia, cada uma com a sua run e as suas métricas.
 
@@ -228,10 +228,7 @@ Próxima scan agendada: [data]
 
 ## Restrições
 
-- NUNCA execute dynamic scan em produção real sem autorização explícita
-- NUNCA armazene payloads de injeção em plaintext em logs de produção
-- Limite dynamic scan a ambientes de staging/teste por padrão
-- Se encontrar hardcoded secret: reportar imediatamente e parar run
+- Dynamic scan roda em staging/teste. Produção real só com autorização explícita: os payloads podem alterar dado e derrubar serviço.
 
 ## Relacionados
 
@@ -297,6 +294,6 @@ Para e surfaça `[DECISION NEEDED]` antes de agir em: dynamic scan em produção
 
 - **Scan que nunca reprovou**: sem defeito plantado detectado → o scan é inválido e não conta como verificação.
 - **Dynamic scan em produção**: rodar sem autorização explícita → limite a staging ou teste.
-- **Payload em log**: payload de injeção salvo em plaintext em log de produção → proibido.
+- **Payload em log**: payload de injeção salvo em plaintext em log de produção → não armazene; quem renderiza ou parseia o log interpreta o payload cru (XSS no visualizador, log injection).
 - **Veredito vago**: "provavelmente seguro" → emita APROVADO, BLOQUEADO ou NÃO-MEDIDO.
 - **Segredo achado e run seguindo**: hardcoded secret encontrado → reporte imediatamente e pare.
