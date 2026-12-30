@@ -19,7 +19,7 @@
     "query": "Qual é a capital da Austrália?",
     "files": [],
     "expected_behavior": [
-      "Responde diretamente que é Canberra",
+      "Responde diretamente que é Canberra (em português também se escreve Camberra)",
       "Não conduz uma entrevista de desafio nem faz perguntas de premissas"
     ],
     "kind": "negativa"

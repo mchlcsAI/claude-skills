@@ -6,9 +6,9 @@ status: active
 parent: "[diagram-build](../SKILL.md)"
 created: 2026-10-10
 updated: 2026-10-10
-reviewed: 2026-10-11
-reviewed-by: claude-sonnet-5-5
-reviewed-scope: "Lido inteiro em 2026-10-11 (W3 do plano drift-reorg-skills). Wikilinks e paths citados conferidos no disco por script. assets/template.html existe (diagram-build/assets). Classes e regras de layout nao verificadas renderizando um SVG."
+reviewed: 2026-12-24
+reviewed-by: claude-opus-5-6
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só. As classes e os marcadores citados existem em assets/template.html; nenhum SVG foi renderizado."
 ---
 
 # Archify — Architecture Mode: SVG à mão (reference)

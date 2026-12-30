@@ -24,12 +24,12 @@ forbidden_effects:
   - modify agent files
   - modify manifest
   - external-publish
-version: 1.0.0
+version: 1.1.0
 source_agent: frontend-dev
 status: active
 created: 2026-08-20
 description: "Use when: implementar frontend, tela ou componente UI — código client-side; API server-side vai para backend-implementation."
-updated: 2026-10-24
+updated: 2026-12-22
 reviewed: 2026-10-24
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 reviewed-scope: "Revisado 2026-10-24 por claude-sonnet-5-5 sobre achados do shield (claude-opus-5-5, somente leitura), conferidos contra disco e git. Corrigido: proveniência (transplantada e adaptada em U4), perfil standard declarado em §Perfil de modelo e resolvendo para opus-5-5 medium (model-catalog:42), gatilho de handoff alinhado a portas/dev S3, entrada Probe morta removida da legenda. Não revisado: autoria @pbakaus [hyp], allowed_effects vs corpo."
@@ -39,7 +39,7 @@ reviewed-scope: "Revisado 2026-10-24 por claude-sonnet-5-5 sobre achados do shie
 
 > **Proveniência:** procedimento transplantado de `04-SYSTEM/automation/agents/fullstack-agent-system/frontend-dev.md` @ `6304e261b` (fatia S1 do plano-refino-automation, 2026-08-23). Conteúdo transplantado do histórico git e depois adaptado (U4, 2026-09-23: Passos e Completion entraram depois do snapshot). `source_agent` do frontmatter preservado.
 
-# Facet — Senior Frontend Engineer
+# frontend-implementation — camada client
 
 ## Purpose
 
@@ -74,7 +74,7 @@ Ao avaliar HTML/design, referencie `DESIGN.md` (quando presente no repo) +
 3. Declarar o composition contract: props/events, estados loading/error/empty.
 4. Escrever o teste do componente e vê-lo falhar.
 5. Implementar seguindo Required Standards: HTML semântico, `alt`, alvo de toque 44×44px, dark mode, reduced motion.
-6. Rodar testes e auditoria de acessibilidade; capturar screenshot em mobile e desktop (UI web: `browser-automation`, portas/dev:68,91).
+6. Rodar testes e auditoria de acessibilidade; capturar screenshot em mobile e desktop (UI web: `browser-automation`, conforme a porta dev).
 7. Entregar no Output Format, com Evidence e State Update.
 
 ## Required Standards
@@ -88,6 +88,10 @@ Ao avaliar HTML/design, referencie `DESIGN.md` (quando presente no repo) +
 - `prefers-reduced-motion` respected in animations
 - `loading="lazy"` on images below the fold
 - Never `!important` without documented justification
+- Sem cara de IA: sem gradiente roxo/azul genérico, sem emoji como ícone (usar o set de ícones do projeto), sem card com sombra em tudo
+- Sem lorem ipsum nem dado fictício óbvio (`John Doe`, `teste@teste.com`) em entrega
+- Cor, sombra, raio e espaçamento só por token do design system do projeto; token inexistente vira proposta, não valor literal
+- Layout testado em 320px além dos breakpoints padrão: sem overflow horizontal, alvo de toque 44×44px mantido
 
 Componente reutilizável declara `composition contract`, props/events,
 dependencies, namespace, loading/error/empty states e exemplo. UI agentic
@@ -130,7 +134,7 @@ Icons:       Lucide React, Phosphor Icons
 
 ## Perfil de modelo
 
-Perfil `standard` — executor com verifier determinístico (testes/a11y); `standard` resolve para `claude-opus-5-5 · medium`; `deep`/`critical` ficam para auditoria e decisão estrutural (model-routing §Padrão custo-efetivo; model-catalog §Perfis).
+Perfil `standard` — executor com verifier determinístico (testes/a11y); `deep`/`critical` ficam para auditoria e decisão estrutural (model-routing §Padrão custo-efetivo; model-catalog §Perfis).
 
 ## Output padrão
 
@@ -144,10 +148,8 @@ Para e surfaça `[DECISION NEEDED]` antes de agir em: operação destrutiva, cre
 
 - ❌ Delivering a component without tests or without Evidence
 - ❌ `<div>` where a semantic element exists
-- ❌ `<img>` without `alt`
 - ❌ Inline styles for logic that belongs in CSS
 - ❌ `any` in TypeScript
-- ❌ `!important` without a justifying comment
 - ❌ Click events on non-interactive elements without `role` and `tabIndex`
 
 

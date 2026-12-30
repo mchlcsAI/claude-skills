@@ -4,10 +4,10 @@ parent: "[ingest-verify](SKILL.md)"
 kind: reference
 name: loose-file-categorization
 type: reference
-updated: 2026-07-26
-reviewed-scope: "checagem mecanica + semantica: 2/2 wikilinks resolvem; 1/1 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 6 secoes, 125 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+updated: 2026-11-16
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
@@ -70,7 +70,7 @@ tag_to_dir = {
     'ai-agents': 'ai-agents',
     'agent': 'ai-agents',
     'harness': 'ai-agents',
-    'claude-code': 'claude-code-skills',
+    'claude-code': 'ai-agents/claude-code',
     'skill': 'skills-prompting-mcp',
     'mcp': 'skills-prompting-mcp',
     'memory': 'memory-context-rag',
@@ -78,8 +78,8 @@ tag_to_dir = {
     'llm': 'llm-theory',
     'transformer': 'llm-theory',
     'token': 'token-economy',
-    'finance': 'financial-trading',
-    'quant': 'financial-trading',
+    'finance': 'finance',
+    'quant': 'finance',
     'obsidian': 'pkm-obsidian',
     'pkm': 'pkm-obsidian',
     'arxiv': 'ml-research',
@@ -100,7 +100,7 @@ keyword_to_dir = {
     'memory-context-rag': ['memory', 'rag', 'retrieval', 'context window', 'kv cache'],
     'llm-theory': ['transformer', 'attention', 'lora', 'fine-tun'],
     'llm-ml': ['inference', 'quantiz', 'speculative decoding', 'prompt caching', 'model routing', 'kv-cache'],
-    'financial-trading': ['trading', 'quant', 'hedge fund', 'portfolio', 'stock'],
+    'finance': ['trading', 'quant', 'hedge fund', 'portfolio', 'stock'],
     'pkm-obsidian': ['obsidian', 'second brain', 'pkm', 'knowledge graph'],
     # ... etc
 }
@@ -121,5 +121,4 @@ Files with no matchable metadata or content signals.
 
 ## Script
 
-Full implementation: `scripts/batch_enrich.py` (future integration),
-or inline `execute_code` in session (validated 2026-06-28: 564 files, 0 errors).
+Sem script dedicado: `scripts/batch_enrich.py` faz enriquecimento (decisão, Tese, Resumo, Links), não categorização. A cascata roda como Python inline na sessão (validado 2026-06-28: 564 arquivos, 0 erros).

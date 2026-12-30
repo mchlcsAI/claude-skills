@@ -17,25 +17,25 @@ status: active
 kind: skill-proc
 resolver-status: exposed
 name: code-optimize
-description: "Use when: pedido de otimizar, limpar ou melhorar código, tipo 'otimiza esse código', 'isso tá feio, melhora', 'tem code smell aqui?', 'dá pra simplificar esse trecho?'. Dispara mesmo com código colado na conversa; também para 'roda a 5E'. Veredito é SHIP ou REFACTOR. Revisão geral de diff é code-review."
+description: "Use when: pedido de otimizar, limpar ou melhorar código — 'otimiza esse código', 'isso tá feio, melhora', 'tem code smell aqui?', 'dá pra simplificar esse trecho?', 'roda a 5E'. Veredito SHIP ou REFACTOR. Diff geral é `code-review`."
 version: 2.1
 author: Forge / Vault SO
 source: "mattpocock/skills v1.1 (code-review — two-axis parallel subagents + Fowler smell vocab) folded into 5E"
 tags: [code-quality, refactoring, 5E, clean-code, review, SOLID, code-smells]
-updated: 2026-11-10
+updated: 2026-12-22
 reads: []
 writes:
   - 06-GENERATED/tasks/lessons.md
 reviewed: 2026-11-10
 reviewed-by: "claude-sonnet-5-5 (achados: shield claude-opus-5-5)"
-reviewed-scope: "2026-11-10 W7: corpo completo lido pelo shield (opus, somente leitura); W4/W4b: PASSO 4 e ponteiros para code-review; checks frontmatter/lint/evals verdes; 251 linhas, 12 secoes"
+reviewed-scope: "2026-11-10 W7: corpo completo lido pelo shield (opus, somente leitura); W4/W4b: PASSO 4 e ponteiros para code-review; checks frontmatter/lint/evals verdes; 251 linhas, 12 secoes; 2026-11-15 refino Every: ponteiro para measured-optimize em Quando NÃO usar, aguarda shield"
 ---
 
 # Skill: Code Optimize
 
 ## Propósito
 
-Revisar e otimizar código contra o **rubrica 5E** (Fluência, Eficiência, Eficácia, Economicidade, Efetividade). Cada dimensão é um **gate binário PASS/FAIL** (BinEval — sem score composto 0-100, que é opaco e enviesa). Findings são classificados **blocking** (correção/segurança/estrutural severo → força REFACTOR) vs **non-blocking** (style). Veredito final: **SHIP | REFACTOR**. Pode ser chamada standalone, pelo Nexus ou pela skill `implement`.
+Revisar e otimizar código contra o **rubrica 5E** (Fluência, Eficiência, Eficácia, Economicidade, Efetividade). Cada dimensão é um **gate binário PASS/FAIL** (BinEval — sem score composto 0-100, que é opaco e enviesa). Findings são classificados **blocking** (correção/segurança/estrutural severo → força REFACTOR) vs **non-blocking** (style). Veredito final: **SHIP | REFACTOR**. Pode ser chamada standalone, pelo Nexus ou pela FASE 5 do `spec-lifecycle`.
 
 > Por que binário: score 0-100 esconde qual dimensão falhou e cria falsa precisão (78 vs 82 não é acionável). Ver binary-eval-statistics.
 
@@ -47,8 +47,11 @@ Revisar e otimizar código contra o **rubrica 5E** (Fluência, Eficiência, Efic
 - **Mudança cosmética solicitada como refactor** — 5E é sobre qualidade estrutural; style-only vai para lint.
 - **Deadline de merge imediato com review aprovado** — reabrir gate sem mudança nova é cerimônia.
 - **Exploração de design (pré-código)** — design vai para `codebase-design`; optimize age no código existente.
+- Mover métrica medida com variantes → [measured-optimize](../measured-optimize/SKILL.md).
 
-Disambiguation: `code-optimize` revisa contra rubrica 5E (BinEval, SHIP|REFACTOR); `code-review` revisa um diff em dois eixos, Standards e Spec, com revisores shield, e não carrega a rubrica 5E; `reason-judge` pontua por rubrica genérica — optimize é específico de código e binário.
+Disambiguation: `code-optimize` revisa contra rubrica 5E (BinEval, SHIP|REFACTOR); `code-review` revisa um diff em dois eixos, Standards e Spec, com revisores shield, e não carrega a rubrica 5E; o juiz por rubrica (policy `agent-evals` §2.2) pontua por rubrica genérica — optimize é específico de código e binário.
+
+Dispara mesmo com código colado na conversa. Revisão geral de diff é code-review, não esta skill.
 
 ## Condições de Ativação
 
@@ -201,7 +204,7 @@ Pitfalls do action plan:
 ## Failure modes
 
 - **Finding sem linha ou sem tag**: problema sem número de linha ou sem blocking/non-blocking → não conta para o veredito
-- **Style blocking / score numérico**: Fluência nunca é blocking; score 0-100 ou composto é proibido (ver Regras Invariantes)
+- **Style blocking / score numérico**: Fluência nunca é blocking; score 0-100 ou composto não entra no veredito, que é binário SHIP | REFACTOR, porque esconde qual dimensão falhou (ver Propósito)
 - **Partial refactor**: entregar refactor parcial → se entrega, entrega arquivo completo
 - **Shallow module blindness**: não identificar module com interface tão complexa quanto implementation → deepening opportunity perdida
 - **Semantics shift no split**: extrair sub-função que muda o tipo de retorno (raise vs return None) → except captura como erro em vez de status esperado
@@ -211,13 +214,10 @@ Pitfalls do action plan:
 
 ## Regras Invariantes
 
-- NUNCA classificar finding de style (Fluência) como blocking — style nunca força REFACTOR sozinho
-- NUNCA penalizar trade-offs documentados/aprovados (ex: denormalização intencional)
-- NUNCA entregar refactor parcial — se entrega, entrega o arquivo completo
-- NUNCA reintroduzir score numérico 0-100 ou composto — veredito é binário SHIP | REFACTOR
-- NUNCA escalar modelo sem evidência de falha de raciocínio — Hard Rule 2 da
-  model-routing; FAIL blocking em
-  Eficácia/Efetividade é a evidência que autoriza a escalada
+- Trade-off documentado ou aprovado (ex: denormalização intencional) não vira finding: a decisão já foi tomada com contexto que o código não mostra.
+- Escalar modelo exige evidência de falha de raciocínio (Hard Rule 2 da
+  model-routing); FAIL blocking em
+  Eficácia/Efetividade é a evidência que autoriza a escalada.
 
 ---
 
@@ -248,4 +248,4 @@ Após cada execução:
 - parallel-agent-code-review
 - [spec-verify](../spec-lifecycle/spec-verify.md) — eixo Spec standalone (fidelidade ao spec/ticket)
 - [tdd](../tdd/SKILL.md) — refactor estrutural migrou do loop TDD: esta skill faz o refactor 5E; o `/code-review` (skill `code-review`) revisa o diff (Pocock v1.1)
-- [implement](../implement/SKILL.md) — chama esta skill (/review) antes do commit
+- [spec-lifecycle](../spec-lifecycle/SKILL.md) — FASE 5 (implement) pode chamar esta skill depois dos commits das fatias

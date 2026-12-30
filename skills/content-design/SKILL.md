@@ -6,7 +6,7 @@ version: "1.0.0"
 kind: skill-proc
 resolver-status: exposed
 name: content-design
-description: "Use when: antes de salvar qualquer artefato persistido — página wiki, resumo, conceito, README — cuidar de ESTRUTURA (front-load, 1 ideia/frase, concreto). NÃO é revisão de voz: para tom/AI-slop use [voice-registers](../voice-registers/SKILL.md). Aplicar antes de salvar texto que outra pessoa (ou sessão futura) vai ler. triage-classification só decide approved/disapproved e content-synthesis só comprime fontes: dar estrutura à página de ingest, ao resumo ou à nota antes de salvar é aqui."
+description: "Use when: antes de salvar artefato persistido (página wiki, resumo, conceito, README) que outra pessoa ou sessão futura vai ler — cuidar de ESTRUTURA: front-load, 1 ideia/frase, concreto. Tom é `voice-registers`; comprimir fontes é `content-synthesis`."
 triggers:
   positive:
     - "escrever página"
@@ -21,13 +21,13 @@ triggers:
     - "nota de pipeline"
     - "conversa no chat"
     - "voz/tom/AI-slop do texto (use voice-registers; esta cuida de estrutura)"
-updated: 2026-09-24
+updated: 2026-12-22
 consolidated-by: "R3 (absorveu content-design-review como modos) + 2026-09-02 (content-design-review promovido a skill-proc; deixa de ser modo)"
 reads: []
 writes: []
-reviewed-scope: "checagem mecanica + semantica: 5/5 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 9 secoes, 106 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 
 
@@ -42,6 +42,8 @@ Aplique 5 regras ao texto **antes de salvar**. Não mudam o conteúdo — mudam 
 - **Conversa no chat** — content-design é para arquivos salvos, não mensagens. Texto que sai do chat para um PR ou issue deixa de ser conversa.
 
 Disambiguation: `content-design` governa escrita de qualquer artefato persistido; `writing-shape` molda material bruto em artigo; `content-design-review` revisa contra as regras — design escreve, review confere.
+
+NÃO é revisão de voz; para tom e AI-slop use voice-registers. Pedido de tom ou palavra batida: diga ao usuário, na primeira linha, que isso é `voice-registers`. triage-classification só decide approved/disapproved, e content-synthesis só comprime fontes. Dar estrutura à página de ingest, ao resumo ou à nota antes de salvar é esta skill.
 
 
 ## As 5 regras
@@ -79,8 +81,8 @@ Não aplica a: transcript cru (`.raw/`), captura de inbox (fica cru até ingest)
 
 ## Relação com outras camadas
 
-- **voice-registers** ([voice-registers](../voice-registers/SKILL.md)) — camada de **voz**: registro por corpus (Karpathy/Thariq/Boris) + catálogo de AI-slop + `voice-lint.py`. Este arquivo molda estrutura; aquele molda voz. Rodar este primeiro — `voice-registers` chama este de volta no passo 1.
-- **content-design-review** (content-design-review) — validador pareado (padrão emil: gera aqui, reprova lá). Rodar após redigir, antes de salvar: audita as 5 regras com veredito acionável por linha.
+- **voice-registers** ([voice-registers](../voice-registers/SKILL.md)) — camada de **voz**: registro por corpus (Karpathy/Thariq/Boris) + catálogo de AI-slop + `voice-lint.py`. Este arquivo molda estrutura; aquele molda voz. Rodar este primeiro — `voice-registers` confere a estrutura com `content-design-review` no passo 1.
+- **content-design-review** ([content-design-review](../content-design-review/SKILL.md)) — validador pareado (padrão emil: gera aqui, reprova lá). Rodar após redigir, antes de salvar: audita as 5 regras com veredito acionável por linha.
 - **Caveman** comprime a *conversa* (output ao usuário). Content-design molda o *artefato salvo*. Ortogonais.
 - **Karpathy 4P** reduz erro de raciocínio. Content-design reduz atrito de leitura.
 - Regra 2 (front-load) = mesmo princípio de hot-path/ponteiro, na escala da frase.
@@ -89,7 +91,7 @@ Não aplica a: transcript cru (`.raw/`), captura de inbox (fica cru até ingest)
 
 ## Completion
 
-- [ ] Artefato perseguido passa as 5 regras ou violações explicitadas.
+- [ ] Artefato persistido passa as 5 regras ou violações explicitadas.
 - [ ] Conclusão na primeira linha (front-load).
 - [ ] Revisão final relê o artefato do disco (não da memória).
 
@@ -102,5 +104,5 @@ Não aplica a: transcript cru (`.raw/`), captura de inbox (fica cru até ingest)
 
 ## Skills pareadas
 
-- **content-design-review** (content-design-review) — validador invocavel (`kind: skill-proc` desde 2026-09-02; era modo `reference` desta skill). Gera aqui, reprova la.
+- **content-design-review** ([content-design-review](../content-design-review/SKILL.md)) — validador invocavel (`kind: skill-proc` desde 2026-09-02; era modo `reference` desta skill). Gera aqui, reprova la.
 - **writing-great-skills** — vocabulario e principios para escrever/editar skills. Vive **fora do vault** (`~/.agents/skills/writing-great-skills/SKILL.md`, exposto como skill do harness); nao ha arquivo no vault, entao nao ha wikilink.

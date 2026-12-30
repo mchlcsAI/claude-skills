@@ -5,7 +5,7 @@ status: active
 kind: skill-proc
 resolver-status: exposed
 name: test-audit
-description: "Use when: podar suíte de testes existente — achar teste que reafirma a fonte, duplica prova mais forte, acopla a implementação ou mantém seam de produção só para teste. Modo audit (lote pequeno de alta confiança) ou campaign (superfície inteira de um subsistema, ledger R/F/C/D, keeper por contrato, preservation review com mutação). Escrever teste novo é tdd (authoring gate); sondar comportamento sem foco em segurança é diagnose ou verify-runner."
+description: "Use when: podar suíte existente — teste que reafirma a fonte, duplica prova mais forte, acopla à implementação ou mantém seam só para teste. Modo audit (lote pequeno) ou campaign (subsistema inteiro, ledger R/F/C/D). Teste novo é `tdd`."
 skill: test-audit
 version: 1.0
 author: Nexus Agent System
@@ -13,7 +13,7 @@ source: openclaw/openclaw .agents/skills/test-audit (SKILL.md + CAMPAIGN.md, lid
 trigger: ['/test-audit', '@test-audit']
 effort: medium
 tags: [testing, test-audit, pruning, coverage, mutation, campaign]
-updated: 2026-09-28
+updated: 2026-12-22
 reads: []
 writes:
   - 06-GENERATED/audits/
@@ -38,9 +38,9 @@ references:
   - 04-SYSTEM/automation/workflows/portas/dev.md
 verifier: ["Todo candidato a D/C tem os 7 campos de evidência antes de editar; todo contrato restaurado tem uma mutação pega pelo keeper, com a fonte restaurada byte a byte; suíte do dono e irmãos verde depois da edição; LOC de produção reportado separado de teste."]
 human_gate: true
-reviewed-scope: "checagem mecanica + semantica: 5/5 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 12 secoes, 228 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 
 # Skill: Test Audit
@@ -63,7 +63,7 @@ lista de junk patterns para caçar teste existente.
 ## Quando NÃO usar
 
 - Escrever teste novo ou fix test-first → `tdd`.
-- Sondar comportamento de sistema, QA exploratório → `diagnose` (falha sem causa) ou `verify-runner` (execução com evidência). Não há skill dedicada a QA exploratório. Scan de segurança com payloads → `test-probing`.
+- Sondar comportamento de sistema, QA exploratório → `diagnose` (falha sem causa) ou o script `04-SYSTEM/scripts/verify-runner.py` (execução com evidência). Não há skill dedicada a QA exploratório. Scan de segurança com payloads → `test-probing`.
 - Revisar um diff → `/code-review`.
 - Teste lento ou estático sem outro defeito: lento não é motivo de deleção.
 

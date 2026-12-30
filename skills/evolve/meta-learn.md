@@ -3,23 +3,23 @@ type: reference
 status: active
 kind: reference
 name: meta-learn
-version: 1.0
+version: 1.1
 tags: [learning, principles, feedback, self-improvement, corrections, meta]
 source: "agents-need-feedback-loops-not-perfect-prompts"
-updated: 2026-08-09
+updated: 2026-12-24
 description: "Spec do MODO META-LEARN de [evolve](SKILL.md). Não é skill invocável."
 parent: "[evolve](SKILL.md)"
 mode: "META-LEARN"
 consolidated-by: R3
-reviewed-scope: "checagem mecanica + semantica: 8/8 wikilinks resolvem; 1/1 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 10 secoes, 196 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
 - [Propósito](#propósito)
 - [Condições de Ativação](#condições-de-ativação)
-- [Modelo por Etapa](#modelo-por-etapa)
+- [Perfil de modelo](#perfil-de-modelo)
 - [Protocolo — 7 Steps (Petra Donka)](#protocolo-7-steps-petra-donka)
 - [Output](#output)
 - [Completion](#completion)
@@ -51,19 +51,16 @@ Ative quando:
 - Usuário corrigiu output de agente e a correção revela um padrão (não um erro pontual)
 - Agente sugeriu X, humano fez Y de forma diferente e isso aconteceu ≥2× com padrão similar
 - Pós-sessão com múltiplas correções — extrair princípios antes de perder contexto
-- `/meta-learn` explícito após qualquer sessão intensa de refinamento
+- `/evolve` em MODO META-LEARN explícito após qualquer sessão intensa de refinamento
 
 NÃO ative para: erros pontuais sem padrão; preferências estéticas sem impacto de qualidade; correções de fato (→ ingest-verify ou guard).
 
 ---
 
-## Modelo por Etapa
+## Perfil de modelo
 
-| Etapa | Modelo | Razão |
-|-------|--------|-------|
-| Coleta das correções da sessão | Haiku | Scan estruturado do histórico |
-| 7-step extraction por correção | Sonnet | Abstração de regra → princípio |
-| Decisão de destino | Sonnet | Julgar onde o princípio pertence |
+Herda o perfil de [evolve](SKILL.md): mode spec não declara modelo próprio.
+Resolução canônica em model-routing.
 
 ---
 
@@ -94,7 +91,7 @@ Outros contextos onde esse padrão aparece: [lista]
 
 ### Step 4 — Verificar contra princípios existentes
 ```bash
-grep -i "[palavra-chave do padrão]" 04-SYSTEM/automation/procedures/core/*.md 2>/dev/null | head -10
+grep -i "[palavra-chave do padrão]" 04-SYSTEM/automation/procedures/core/*.md 04-SYSTEM/automation/agents/agents/*/*.md 2>/dev/null | head -10
 grep -i "[palavra-chave]" CLAUDE.md | head -5
 ```
 
@@ -116,8 +113,8 @@ porque [mecanismo que explica por que isso funciona]."
 
 | Destino | Quando |
 |---------|--------|
-| `04-SYSTEM/automation/procedures/core/<slug>.md` seção Restrições | Princípio específico de um agente |
-| `CLAUDE.md` — seção Identity ou Preferences | Princípio de comportamento geral do vault |
+| `04-SYSTEM/automation/agents/agents/<slug>/<slug>.md` (identidade) ou `04-SYSTEM/automation/procedures/core/<slug>.md` (procedure `kind: agent`), seção Restrições | Princípio específico de um agente |
+| `CLAUDE.md` — seção "Como trabalhar" (Contratos invariantes: só emenda humana) | Princípio de comportamento geral do vault |
 | `04-SYSTEM/automation/skills/<categoria>/<skill>/SKILL.md` | Princípio de execução de uma skill |
 | `04-SYSTEM/system/logs/errors.md` | Erro pontual sem princípio generalizável |
 
@@ -191,6 +188,6 @@ PRÓXIMO PASSO:
 ## Relacionado
 
 - [evolve](SKILL.md) — captura padrões bem-sucedidos da sessão; meta-learn captura gaps de correção
-- hill-mode — recebe princípios do meta-learn como levers para aplicar
-- [codex-retrospective](codex-retrospective.md) — retrospective temporal; meta-learn é imediato (por correção)
+- hill-mode — recebe princípios do meta-learn como levers de proposta; quem aplica é o `forge`
+- [codex-retrospective](../retro/codex-retrospective.md) — retrospective temporal; meta-learn é imediato (por correção)
 - errors — erros pontuais sem padrão vão aqui, não viram princípios

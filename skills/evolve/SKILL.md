@@ -5,18 +5,20 @@ status: active
 kind: skill-proc
 resolver-status: exposed
 name: evolve
-description: "Use when: extrair padrões reutilizáveis da SESSÃO CORRENTE para cristalizar como novas skills — escaneia a conversa por técnicas que funcionaram e propõe criação de skill com confidence score. Diferente de [skillify](../skillify/SKILL.md) (que formaliza workflow MANUAL repetido 3+ vezes em skills no resolver); evolve opera sobre o que acabou de acontecer nesta sessão."
+description: "Use when: /evolve — extrair padrões reutilizáveis da SESSÃO CORRENTE para cristalizar como novas skills, com confidence score. MODO SKILLIFY: 'skillify' ou formalizar workflow manual repetido 3+ vezes em skill registrada no resolver."
 slug: evolve
-version: 1.2
+version: 1.3
 effort: low
 trigger: "/evolve"
-updated: 2026-11-10
-consolidated-by: R3 (absorveu meta-learn, codex-retrospective como modos)
+updated: 2026-12-22
+consolidated-by: R3 (absorveu meta-learn como modo; codex-retrospective passou a retro em 2026-11-12)
 triggers:
   positive:
     - "extrair padrões reutilizáveis da sessão"
     - "cristalizar como nova skill"
     - "propor criação de skill com confidence score"
+    - "skillify este workflow manual repetido"
+    - "formalizar workflow manual repetido 3+ vezes em skill"
   negative:
     - "padrão único e efêmero"
     - "código de produção a refatorar"
@@ -39,7 +41,13 @@ reviewed-scope: "2026-11-10 W7+W8: corpo completo lido pelo shield (opus, soment
 ---
 # Skill: /evolve
 
-Ao ser invocado com `/evolve`, executa:
+Ao ser invocado com `/evolve`, executa as fases abaixo.
+
+## Quando NÃO usar
+
+- Padrão único e efêmero: não vale cristalizar em skill.
+- Código de produção a refatorar: use `code-optimize`.
+- Técnica já coberta por skill existente: estenda, não duplique.
 
 ## Fase 1 — Retrospectiva da Sessão
 
@@ -95,6 +103,8 @@ Para cada padrão identificado, gerar draft aplicando **princípios Pocock de qu
 - [ ] No-op test aplicado nas restrições (NUNCA que não muda comportamento = deletar)
 - [ ] Se skill >80 linhas: considerar progressive disclosure (splitar reference em `references/`)
 
+Escaneia a conversa por técnicas que funcionaram e propõe criação de skill com confidence score. Padrão único e efêmero fica fora.
+
 ## Fase 3 — Triagem e Decisão
 
 Apresentar ao usuário:
@@ -111,24 +121,22 @@ Padrões candidatos: N
 
 [2] ...
 
-Ação: confirme o destino de cada padrão; a Fase 3 mostra a recomendação do skillify PASSO 0 (o menor destino que resolve) e a Fase 4 executa o destino confirmado. Descartados ficam no log mas não viram nada.
+Ação: confirme o destino de cada padrão; a Fase 3 mostra a recomendação do MODO SKILLIFY PASSO 0 (o menor destino que resolve) e a Fase 4 executa o destino confirmado. Descartados ficam no log mas não viram nada.
 ```
 
 ## Fase 4 — Criação
 
-evolve descobre; [skillify](../skillify/SKILL.md) materializa
+evolve descobre; o MODO SKILLIFY ([reference-skillify](reference-skillify.md)) materializa
 (adr-nx-017). Para cada padrão aprovado na Fase 3:
 
-1. Destino confirmado na Fase 3 (o PASSO 0 de skillify já o recomendou): 1 linha em porta existente: acrescentar a linha (skillify PASSO 0 item 1; `portas/` pede rebaseline humano); porta nova ou rotina: só destino e contrato, sem criar workflow (skillify PASSO 0 itens 2-3). Se for skill, executar os PASSOS 2-5: gerar o arquivo em
+1. Destino confirmado na Fase 3 (o PASSO 0 do MODO SKILLIFY já o recomendou): 1 linha em porta existente: acrescentar a linha (MODO SKILLIFY PASSO 0 item 1; `portas/` pede rebaseline humano); porta nova ou rotina: só destino e contrato, sem criar workflow (MODO SKILLIFY PASSO 0 itens 2-3). Se for skill, executar os PASSOS 2-5: gerar o arquivo em
    `04-SYSTEM/automation/skills/<domínio>/<slug>/SKILL.md` (skills ficam por domínio:
-   `dev/`, `meta/`, `reasoning/`, …), eval cross-modal, registro (skillify PASSO 4) e
+   `dev/`, `meta/`, `reasoning/`, …), eval cross-modal, registro (MODO SKILLIFY PASSO 4) e
    smoke test com o caso da sessão. O PASSO 1 (capturar o workflow) já está
    feito: é o draft da Fase 2.
 2. Registrar em `04-SYSTEM/system/state/context/hot.md` se alta frequência esperada.
 3. Reportar: "Skill `<slug>` criada. Trigger: `<quando usar>`. Smoke test: <resultado>." Para porta ou rotina: "Destino `<porta|rotina>` entregue: `<linha ou contrato>`. Rebaseline humano pendente."
 
-Os triggers continuam separados: `/evolve` parte da sessão corrente, `skillify`
-parte de um workflow manual repetido.
 
 ## Validation Gate (adotar só com evidência)
 
@@ -173,26 +181,12 @@ The 5 prerequisites (from `autoresearch-loop` concept): fitness function, execut
 
 **Rotina commit gates + gitignored paths:** vault `.gitignore` tracks only `04-SYSTEM/automation/agents/` and `04-SYSTEM/automation/skills/`. Commit gates referencing `04-SYSTEM/record/wiki/` or `06-GENERATED/` silently fail. Use `git add -u` for modified-only (not `git add -f <dir>` which sweeps untracked too).
 
-## Session 2026-06-24 — Pocock Audit + Skill Creation Summary
-
-This session applied Pocock's "writing-great-skills" framework to audit and upgrade the entire vault skill library:
-
-- **37→43 skills** (6 created: tdd, implement, prototype, resolving-merge-conflicts, to-issues, triage)
-- **Completion criterion: 4→41/43 (95%)** — added ## Completion to 35 skills (checkable + exhaustive)
-- **Failure modes: 4→41/43 (95%)** — added ## Failure modes to 35 skills
-- **No-op prune: 2 deleted** from code-optimize + meta-meta-prompt
-- **6 skills upgraded** (P0-P5): diagnose v2 (tight loop), tdd (new), git-guardrails hook, grill-me (Doc Capture), decisions (domain modeling), code-optimize (deep modules)
-- **14/14 Pocock skills covered** (6 upgrades + 5 created + 2 equivalents + 1 via CLAUDE.md)
-- **8 leading words** (ratchet, gate, probe, tight, deep, tracer bullet, seam, throwaway)
-- **3 rotina integrations**: revisao-semanal F3.4 (diagnose + grill-me), rotina-audit-mensal §6.8 (code-optimize)
-- **5 agent integrations**: forge (deep modules), extend (tight loop), spec (Doc Capture), verify (diagnose), orchestrator (deep modules)
-
 ## Completion
 
 - [ ] Fase 1 retrospectiva: padrões que funcionaram identificados (não teóricos)
-- [ ] Fase 2 drafts gerados com frontmatter completo (name, version, trigger, confidence; sem pin de modelo, ver skillify)
+- [ ] Fase 2 drafts gerados com frontmatter completo (name, version, trigger, confidence; sem pin de modelo, ver reference-skillify)
 - [ ] Fase 3 triagem apresentada ao usuário com confidence scores
-- [ ] Fase 4: destino de cada padrão decidido (skillify PASSO 0); skills aprovadas criadas via PASSOS 2-5, em `04-SYSTEM/automation/skills/<domínio>/<slug>/SKILL.md`, com smoke test
+- [ ] Fase 4: destino de cada padrão decidido (MODO SKILLIFY PASSO 0); skills aprovadas criadas via PASSOS 2-5, em `04-SYSTEM/automation/skills/<domínio>/<slug>/SKILL.md`, com smoke test
 - [ ] Skills não-duplicadas (verificado contra `04-SYSTEM/automation/skills/` existente)
 - [ ] Máximo 3 novas skills por /evolve (priorização forçada)
 - [ ] Hot.md atualizado se alta frequência esperada
@@ -208,10 +202,8 @@ This session applied Pocock's "writing-great-skills" framework to audit and upgr
 
 ## Restrições
 
-- NUNCA criar skill para padrão usado apenas 1x nessa sessão sem justificativa
-- NUNCA duplicar skill existente — verificar `04-SYSTEM/automation/skills/` antes
-- Confidence < 0.6 → apresentar mas não recomendar criação
-- Máximo 3 novas skills por `/evolve` — forçar priorização
+- Padrão usado 1x nesta sessão só vira skill com justificativa escrita: um uso não mostra que ele se repete.
+- Confidence < 0.6 → apresentar mas não recomendar criação.
 
 ## Exemplo
 
@@ -224,4 +216,11 @@ This session applied Pocock's "writing-great-skills" framework to audit and upgr
 `kind: reference` — carregue o spec do modo pedido e execute-o com esta skill como base.
 
 - **MODO META-LEARN** — [meta-learn](meta-learn.md)
-- **MODO RETROSPECTIVA DE SESSÃO** — [codex-retrospective](codex-retrospective.md)
+- **MODO SKILLIFY** — [reference-skillify](reference-skillify.md)
+- Retrospectiva de sessão não é modo desta skill: ela vive em [retro](../retro/SKILL.md).
+
+## MODO SKILLIFY
+
+Trigger: workflow manual repetido em 3+ sessões, 3ª execução manual, ou o usuário diz `skillify [workflow]`. Parte do workflow estável, não da sessão corrente; sem exemplos concretos ou com 1 uso, não ative.
+
+Procedimento (spec completa em [reference-skillify](reference-skillify.md)): PASSO 0 escolhe o menor destino (linha em porta, porta nova, rotina, skill); PASSOS 1-5 capturam o workflow, geram `SKILL.md`, avaliam (cross-modal, A/B, pressure test), registram no resolver do Nexus e rodam smoke test. Composição: skill nova lista sub-skills em `## Dependências` e referencia em vez de duplicar. Regra de versão: nunca sobrescrever skill existente sem bump de `version`.

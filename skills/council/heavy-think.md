@@ -6,14 +6,14 @@ name: heavy-think
 version: 1.0
 author: Nexus Agent System
 tags: [reasoning, parallel, deliberation, complex, stem]
-updated: 2026-08-09
+updated: 2026-11-15
 description: "Spec do MODO HEAVY-THINK (1 perspectiva, profundidade) de [council](SKILL.md). Não é skill invocável."
 parent: 04-SYSTEM/automation/skills/reasoning/council/SKILL.md
 mode: "HEAVY-THINK (1 perspectiva, profundidade)"
 consolidated-by: R3
-reviewed-scope: "checagem mecanica + semantica: 5/5 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 9 secoes, 138 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só. Em aberto: a ETAPA 2 fixa Sonnet, mas o doc diz herdar o perfil do council."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
@@ -24,7 +24,7 @@ reviewed: 2026-10-04
 - [Artefatos de Saída](#artefatos-de-saída)
 - [Completion](#completion)
 - [Failure modes](#failure-modes)
-- [Restrições## Restrições](#restrições-restrições)
+- [Restrições](#restrições)
 
 > **Não é skill invocável.** MODO HEAVY-THINK (1 perspectiva, profundidade) de [council](SKILL.md) — carregado por ela, não resolvido pelo router.
 
@@ -117,7 +117,7 @@ FORMATO: apenas a resposta final + justificativa — sem meta-análise visível 
 
 ## Completion
 
-- [ ] 3 trajetórias independentes geradas (Expert, Beginner, adversarial/edge-case)
+- [ ] K trajetórias independentes geradas (K=4 ou 8: bottom-up, top-down, analogia, adversarial)
 - [ ] Score HMean ≥ 0.7 OU ETAPA 5 executada (max 3 rounds total)
 - [ ] Resposta final sintetizada (trajetórias internas não expostas ao usuário)
 - [ ] Se score < 0.7 após 3 rounds: reportar incerteza, não forçar resposta
@@ -131,7 +131,7 @@ FORMATO: apenas a resposta final + justificativa — sem meta-análise visível 
 
 ---
 
-## Restrições## Restrições
+## Restrições
 - NUNCA exponha as trajetórias internas ao usuário — apenas a síntese final
 - NUNCA selecione a trajetória mais longa como melhor (Max-Length é a estratégia pior)
 - NUNCA execute iteração N=4+ — o ganho não compensa o custo e o noise aumenta

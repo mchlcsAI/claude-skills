@@ -3,7 +3,7 @@ origin: native
 kind: skill-proc
 resolver-status: exposed
 skill: codebase-design
-version: 1.0
+version: 1.3
 trigger: "/codebase-design · @design [módulo] · 'onde colocar o seam' · 'deixar testável'"
 source: mattpocock/skills (codebase-design)
 
@@ -12,11 +12,11 @@ name: "codebase-design"
 title: "Skill: Codebase Design"
 type: "skill"
 created: "2026-07-02"
-status: "active"
-updated: 2026-08-09
+status: active
+updated: 2026-12-25
 tags: ["design", "deep-modules", "seam", "interface", "testability", "ousterhout", "feathers"]
 owner: "nexus"
-description: "Use when: desenhar interface de módulo profundo · escolher seam de módulo · melhorar testabilidade pela interface pública. Deep-module design card; shrink interfaces, place seams only where variation exists, and preserve testability through the public interface."
+description: "Use when: desenhar interface de módulo profundo · escolher seam de módulo · encolher interfaces e pôr seam só onde há variação · melhorar testabilidade pela interface pública."
 invocation: "both"
 triggers:
   positive:
@@ -38,9 +38,9 @@ references: []
 verifier: ["Apply the deletion and depth tests; require seam justification, at least two adapters for variation, and interface-level tests."]
 human_gate: false
 consolidated-by: R3 (absorveu improve-codebase-architecture, complexity-ratchet como modos)
-reviewed-scope: "checagem mecanica + semantica: 7/7 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 12 secoes, 181 linhas; drift R13/R14: 1 achados resolvidos (decisoes D1-D4 A / SKILL_REF)"
-reviewed-by: R15 (claude-sonnet; decisoes D1-D4 A)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 
 
@@ -56,6 +56,7 @@ Desenhar **deep modules**: muito comportamento atrás de interface pequena, num 
 - **Módulo já estável com interface testada** — redesign é dívida; só com necessidade real.
 - **Bug fix pontual** — corrigir; design é para desenho novo ou refactor deliberado.
 - **Sessão de spike/protótipo** — protótipo é throwaway; não desenhar módulo profundo.
+- **Como driver sem processo** — esta skill é vocabulário. Invocada sozinha com "vai", o agente inventa um processo e explora o código sem perguntar (upstream issue #449: ~100k tokens antes da 1ª pergunta). Use um driver (`grill-me`, `tdd` ou o MODO MELHORAR ARQUITETURA EXISTENTE desta skill) e esta skill como linguagem dele.
 
 Disambiguation: `codebase-design` desenha interfaces de módulos profundos; `domain-modeling` constrói o vocabulário de domínio (GLOSSARY.md); `complexity-ratchet` impede aumento de complexidade — design precede código, ratchet acompanha.
 
@@ -120,6 +121,21 @@ Ao desenhar interface, perguntar:
 
 ---
 
+## Categorias de dependência — como testar através do seam
+
+A categoria da dependência decide a forma do teste (upstream `DEEPENING.md`, mattpocock/skills, lido 2026-11-15):
+
+| Categoria | O que é | Teste através do seam |
+|---|---|---|
+| In-process | computação pura, estado em memória, sem I/O | junte os módulos e teste pela interface nova; sem adapter |
+| Local-substitutable | tem substituto local de teste (PGLite p/ Postgres, filesystem em memória) | rode o substituto na suíte; seam interno, sem port na interface externa |
+| Remote but owned | serviço seu atrás de rede (microserviço, API interna) | port no seam; adapter em memória no teste, HTTP/gRPC/fila em produção |
+| True external | terceiro que você não controla (Stripe, Twilio) | injete como port; teste usa adapter mock |
+
+Nas quatro: teste novo na interface do módulo aprofundado, asserção sobre resultado observável. Liste os testes unitários dos módulos rasos que ficaram redundantes; a remoção passa por `test-audit`, com aprovação.
+
+---
+
 ## Desenhar para Testabilidade
 1. **Aceite dependências, não crie-as.**
    ```typescript
@@ -132,6 +148,24 @@ Ao desenhar interface, perguntar:
    function applyDiscount(cart): void { cart.total -= d; }  // difícil
    ```
 3. **Superfície pequena.** Menos métodos = menos testes. Menos params = setup mais simples.
+
+---
+
+## Desenhar duas vezes
+Quando a forma da interface está em aberto (quantos pontos de entrada, onde fica o seam), não fique com o primeiro desenho. Rode [bakeoff](../bakeoff/SKILL.md) com 3–4 candidatos, cada um em contexto novo e com um brief de restrição:
+- interface mínima: 1–3 pontos de entrada, máximo leverage por ponto;
+- máxima flexibilidade: muitos casos de uso e extensão;
+- caso mais comum trivial: o default não exige configuração;
+- portas e adaptadores, se há dependência atravessando o seam.
+
+Cada candidato entrega interface (tipos, invariantes, modos de erro), exemplo de uso, o que fica escondido atrás do seam e trade-offs, com o vocabulário do §Glossário. Fonte: `DESIGN-IT-TWICE.md` de mattpocock/skills (MIT).
+
+---
+
+## Impor a fronteira em TypeScript (opcional)
+Em repo TS, a interface de cada pacote pode virar regra checada com dependency-cruiser. Os arquivos na raiz do pacote são os pontos de entrada (públicos); qualquer subpasta (`lib/`, `tests/`) é privada. Quatro regras, todas `error`: (1) de fora do pacote só se importa ponto de entrada; (2) dentro do pacote a importação é livre; (3) testes em `<pkg>/tests/` passam só pelos pontos de entrada; (4) sem ciclos. Prefira vários pontos de entrada pequenos (`index.ts`, `client.ts`) a um barrel que reexporta tudo.
+
+Usar isso instala `dependency-cruiser` como devDependency: é dependência nova e exige aprovação humana antes do `npm i`. Esta skill não instala nada. A regra só vale depois de provar que morde: passa no pacote limpo, falha com uma importação profunda plantada num teste e passa de novo ao reverter. Fonte: `setup-ts-deep-modules` de mattpocock/skills (MIT).
 
 ---
 

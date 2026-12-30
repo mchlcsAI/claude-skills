@@ -12,11 +12,11 @@ id: "pre-mortem"
 title: "Skill: Pre-Mortem"
 type: "skill"
 created: "2026-06-19"
-status: "active"
-updated: "2026-07-29"
+status: active
+updated: 2026-12-22
 tags: ["reasoning", "risk", "decision-making", "parallel-agents", "pre-mortem"]
 owner: "nexus"
-description: "Use when: @premortem <plan> — prospective-hindsight APÓS o compromisso assumido: como o plano vai falhar? (não se deve fazer). Diferente de [office-hours](../office-hours/SKILL.md) (que questiona se a ideia merece investimento, fase de decisão); pre-mortem assume o compromisso e busca o modo de falha."
+description: "Use when: @premortem <plan> — prospective-hindsight APÓS o compromisso assumido: como o plano vai falhar, não se ele deve ser feito. Diferente do MODO OFFICE-HOURS de `grill-me` (que questiona se a ideia merece investimento, fase de decisão); pre-mortem assume o compromisso e busca o modo de falha."
 invocation: "both"
 triggers:
   positive:
@@ -36,9 +36,9 @@ tools: []
 references: []
 verifier: ["Require parallel failure analyses, plan-specific risks, concrete mitigations, and a concise summary."]
 human_gate: false
-reviewed-scope: "checagem mecanica + semantica: 3/3 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 9 secoes, 153 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 
 
@@ -55,7 +55,7 @@ Avaliar planos de alto risco usando prospective hindsight: "este plano já falho
 - **Plano já em execução sem checkpoint** — pre-mortem é prospective (antes), não retrospectivo.
 - **Sem plano escrito** — pre-mortem sobre ideia vaga vira brainstorm; escrever o plano antes.
 
-Disambiguation: `pre-mortem` antecipa falhas de um plano (prospective hindsight); `drift-review` detecta desvio entre docs e código; `contradiction-sweep` varre contradições no vault — pre-mortem é sobre o futuro, não o presente.
+Disambiguation: `pre-mortem` antecipa falhas de um plano (prospective hindsight); `drift-review` detecta desvio entre docs e código; `connection-finder` (MODO SWEEP) varre contradições no vault — pre-mortem é sobre o futuro, não o presente.
 
 
 ## Condições de Ativação
@@ -146,8 +146,5 @@ Integrar todos os modos de falha e produzir:
 ---
 
 ## Restrições
-- NUNCA ser cortês com o plano — o framing "já falhou" é o mecanismo psicológico crítico
-- NUNCA lançar sub-agentes em sequência — paralelo obrigatório (sequencial contamina)
-- NUNCA forçar 7 falhas se há 3, nem parar em 3 se há 7
-- NUNCA usar riscos genéricos ("pode falhar por falta de mercado") — sempre específico ao plano
-- Diferente de risk assessment: premortem vai ao futuro onde falhou, não avalia probabilidades no presente
+- Diferente de risk assessment: premortem vai ao futuro onde falhou, não avalia probabilidades no presente.
+

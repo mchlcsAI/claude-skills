@@ -13,6 +13,8 @@ triggers:
     - "ETL"
     - "transformação de dados"
     - "modelo de dados"
+    - "treinar ou avaliar modelo ML"
+    - "pipeline RAG"
   negative:
     - "deploy de serviço"
     - "API REST"
@@ -29,8 +31,8 @@ version: 1.0.0
 source_agent: data-ai
 status: active
 created: 2026-08-20
-description: "Use when: construir pipeline ETL, transformação ou modelo de dados — camada data; API vai para backend-implementation."
-updated: 2026-10-24
+description: "Use when: construir pipeline ETL/ELT, transformação, modelo de dados, treino ou avaliação de modelo ML, ou pipeline RAG/LLM — camada data. API que só expõe dado pronto vai para backend-implementation; storage e compute, para infra-implementation."
+updated: 2026-12-22
 reviewed: 2026-10-24
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 reviewed-scope: "Revisado 2026-10-24 por claude-sonnet-5-5 sobre achados do shield (claude-opus-5-5, somente leitura), conferidos contra disco e git. Corrigido: proveniência (transplantada e adaptada em U4), perfil standard declarado em §Perfil de modelo e resolvendo para opus-5-5 medium (model-catalog:42), gatilho de handoff alinhado a portas/dev S3, entrada Probe morta removida da legenda. Não revisado: description/triggers cobrem só ETL enquanto o corpo roteia ML/RAG (ambíguo), allowed_effects vs corpo."
@@ -40,7 +42,7 @@ reviewed-scope: "Revisado 2026-10-24 por claude-sonnet-5-5 sobre achados do shie
 
 > **Proveniência:** procedimento transplantado de `04-SYSTEM/automation/agents/fullstack-agent-system/data-ai.md` @ `6304e261b` (fatia S1 do plano-refino-automation, 2026-08-23). Conteúdo transplantado do histórico git e depois adaptado (U4, 2026-09-23: Passos e Completion entraram depois do snapshot). `source_agent` do frontmatter preservado.
 
-# Neuron — Senior Data & AI Engineer
+# data-ai-implementation — camada data e AI
 
 ## Purpose
 
@@ -125,7 +127,7 @@ Viz:         Plotly, Streamlit, Metabase
 
 ## Perfil de modelo
 
-Perfil `standard` — executor com verifier determinístico (data quality tests, métricas); `standard` resolve para `claude-opus-5-5 · medium`; `deep`/`critical` ficam para auditoria e decisão estrutural (model-routing §Padrão custo-efetivo; model-catalog §Perfis).
+Perfil `standard` — executor com verifier determinístico (data quality tests, métricas); `deep`/`critical` ficam para auditoria e decisão estrutural (model-routing §Padrão custo-efetivo; model-catalog §Perfis).
 
 ## Output padrão
 

@@ -3,7 +3,7 @@
     "skills": [
       "content-design"
     ],
-    "query": "Vou salvar esta nota no vault sobre o conceito de cache de embeddings. Antes de salvar, revisa a estrutura: a primeira frase precisa dizer o que é, cada frase uma ideia só, e cortar o que não ajuda.",
+    "query": "Vou salvar esta nota no vault sobre o conceito de cache de embeddings. Antes de salvar, revisa a estrutura: a primeira frase precisa dizer o que é, cada frase uma ideia só, e cortar o que não ajuda.\n\nNota:\n\"Hoje em dia, com o crescimento dos LLMs, muita gente tem se perguntado sobre formas de economizar. Uma técnica interessante e que vale a pena conhecer é o cache de embeddings, que basicamente guarda os vetores já calculados de um texto para não precisar chamar a API de novo quando o mesmo texto aparece, o que reduz custo e latência. Em resumo, é muito útil.\"",
     "files": [],
     "expected_behavior": [
       "Aplica as regras de estrutura: front-load, 1 ideia por frase, concreto, corte",

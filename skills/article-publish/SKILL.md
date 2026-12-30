@@ -10,7 +10,7 @@ updated: 2026-10-25
 status: active
 owner: nexus
 tags: ["writing", "blog", "publish"]
-description: "Use when: publicar artigo já aprovado (status: ready) de 01-PROJECTS/blog/drafts/ no blog Hugo em phant0um.github.io. Converte wikilink, traduz frontmatter, roda gates e builda. Push exige confirmação humana. Escrever ou revisar o rascunho é `article-draft`."
+description: "Use when: publicar artigo já aprovado (status: ready) de 01-PROJECTS/blog/drafts/ no blog Hugo em mchlcsai.github.io. Converte wikilink, traduz frontmatter, roda gates e builda. Push exige confirmação humana. Escrever ou revisar o rascunho é `article-draft`."
 invocation: "/article-publish <slug>"
 triggers:
   positive:
@@ -25,7 +25,7 @@ triggers:
 route: null
 consumes: ["01-PROJECTS/blog/drafts/**"]
 reads: ["01-PROJECTS/blog/**"]
-writes: ["01-PROJECTS/blog/published/**", "01-PROJECTS/blog/drafts/**", "~/dev/phant0um.github.io/content/posts/**", "~/dev/phant0um.github.io/static/og/**"]
+writes: ["01-PROJECTS/blog/published/**", "01-PROJECTS/blog/drafts/**", "~/dev/mchlcsAI.github.io/content/posts/**", "~/dev/mchlcsAI.github.io/static/og/**"]
 tools: ["read", "write", "bash"]
 references:
   - "04-SYSTEM/scripts/blog-publish.py"
@@ -47,7 +47,7 @@ reviewed-scope: "2026-10-25: conferido contra disco com revisao shield (opus, so
 Cadeia: `01-PROJECTS/blog/drafts/<slug>.md` → gates → `content/posts/<slug>.md`
 no repo Hugo → commit → **push (confirmação humana)** → Actions → site.
 
-Repo: `~/dev/phant0um.github.io` · Site: `https://phant0um.github.io/`
+Repo: `~/dev/mchlcsAI.github.io` · Site: `https://mchlcsai.github.io/`
 
 ## Quando NÃO usar
 
@@ -91,7 +91,7 @@ Registro A é autodetectado por `type: article`. `--strict` sai 1 só com `error
 
 ```bash
 python3 04-SYSTEM/scripts/blog-publish.py <slug>.md          # escreve de verdade
-cd ~/dev/phant0um.github.io && hugo --gc --minify
+cd ~/dev/mchlcsAI.github.io && hugo --gc --minify
 ```
 
 Build quebrado = post não sai. Erro comum: shortcode inexistente, HTML mal
@@ -105,7 +105,7 @@ Pathspec explícito. `git add -A` é bloqueado por hook e recolheria pendência 
 outra sessão.
 
 ```bash
-cd ~/dev/phant0um.github.io && git add content/posts/<slug>.md static/og/<slug>.png && git commit -m "post: <título>"
+cd ~/dev/mchlcsAI.github.io && git add content/posts/<slug>.md static/og/<slug>.png && git commit -m "post: <título>"
 ```
 
 ### 5. Push (gate humano)
@@ -121,14 +121,14 @@ touch ~/Obsidian/vault-michel/04-SYSTEM/.push-ok
 Só então:
 
 ```bash
-cd ~/dev/phant0um.github.io && git push origin main
+cd ~/dev/mchlcsAI.github.io && git push origin main
 ```
 
 ### 6. Verificar no ar
 
 ```bash
 gh run list --limit 1
-curl -sS -o /dev/null -w "%{http_code}\n" https://phant0um.github.io/posts/<slug>/
+curl -sS -o /dev/null -w "%{http_code}\n" https://mchlcsai.github.io/posts/<slug>/
 ```
 
 Não declare publicado sem os dois: Actions `success` **e** HTTP 200. Deploy leva

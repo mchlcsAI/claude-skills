@@ -33,7 +33,7 @@ source_agent: triagem-agent
 status: active
 created: 2026-08-20
 description: "Use when: classificar itens do inbox em approved/disapproved (F1) com reason_code — decisão binária; página vai para F2. MODO LOTE MANUAL: gates determinísticos sobre lote grande fora do pipeline, com revisão dos descartes."
-updated: 2026-10-24
+updated: 2026-12-22
 reviewed: 2026-10-24
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 reviewed-scope: "Reescrita como ponteiro em 2026-10-24: o procedimento antigo (bash, /tmp/candidates_*.txt, passos 1-7) nao rodava em lugar nenhum; o F1 real e pipeline-f1-run.py + f1-build-slice.py + f1-merge.py. Conferido contra esses tres arquivos: G0/G2/G3, prompt de classificacao, limite de confianca 0,6 (hold), arquivamento so de decisao explicita, relatorio por shard, modelo e effort. NAO conferido: ordem de dominio explicito>caminho>semantica>ambiguous (o prompt do driver so pede um dos 5 dominios; regra antiga removida, esta no git). MODO LOTE MANUAL e references nao foram reauditados."
@@ -68,7 +68,7 @@ Heurística de título como pré-filtro foi medida (recall 0,9%) e saiu da F1 (a
 ## Como roda
 
 ```bash
-python3 04-SYSTEM/scripts/pipeline-f1-run.py <slice_label> [--max-items 120] [--wave w1] [--dry-run]
+python3 04-SYSTEM/scripts/pipeline-f1-run.py <slice_label> [--max-items 25] [--wave w1] [--dry-run]
 ```
 
 - Um `claude -p` por shard de 20 itens, sem ferramentas; conteúdo do item entra como **dado não confiável**.
@@ -83,8 +83,8 @@ python3 04-SYSTEM/scripts/pipeline-f1-run.py <slice_label> [--max-items 120] [--
 
 Lote manual >20 candidatos, sem `pipeline-drain`: leia
 [triage-scoring](triage-scoring.md) (gates `triage-gates.py`, revisão de todo
-`disapproved`, re-medição). Não roda na F1. References sob demanda, em `reference/`:
-[01](reference/01-macos-compat.md) · [02](reference/02-heuristics-expanded.md) · [03](reference/03-title-patterns.md) · [04](reference/04-pitfalls-rescore.md) · [05](reference/05-dominio-extend.md) · [06](reference/06-batch-ingest-patterns.md) · [07](reference/07-pitfalls-links.md) · [08](reference/08-changelog.md) · [09](reference/09-relatorio-triagem.md).
+`disapproved`, re-medição). Não roda na F1. Reference sob demanda, em `reference/`:
+[09](reference/09-relatorio-triagem.md).
 
 ## Quando NÃO usar
 

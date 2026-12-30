@@ -26,12 +26,11 @@ forbidden_effects:
   - modify agent files
 reads: ["**"]
 writes: ["06-GENERATED/**", "03-RESOURCES/**"]
-version: 1.2.0
-source_agent: pixel
+version: 1.3.0
 status: active
 created: 2026-08-20
-description: "Use when: produzir UI/mockup/design system/apresentação como artefato visual (HTML, SVG, CSS, tokens, diagrama). Código de produção vai para frontend-implementation; foto, vídeo e visual de peça de marca para marketing-content-design; texto para content-creation."
-updated: 2026-10-31
+description: "Use when: produzir UI/mockup/design system/apresentação como artefato visual (HTML, SVG, CSS, tokens, wireframe). Diagrama de arquitetura ou fluxo é diagram-build; código de produção, frontend-implementation; foto, vídeo e visual de peça de marca para marketing-content-design; texto para content-creation."
+updated: 2026-12-22
 reviewed: 2026-10-25
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 reviewed-scope: "Revisao 2026-10-25: proveniencia pixel corrigida (nexus-agent-system), agents/agents. Rotas e policies conferidas. NAO conferido: design system/tokens no vault, Storybook; sobreposicao diagrama/slide com diagram-build e canvas sem desambiguar."
@@ -39,7 +38,7 @@ reviewed-scope: "Revisao 2026-10-25: proveniencia pixel corrigida (nexus-agent-s
 
 # visual-design — UI, mockup e design system como artefato
 
-> **Proveniência:** procedimento transplantado de `04-SYSTEM/automation/agents/nexus-agent-system/pixel.md` @ `e19ed10ce` (fatia S1 do plano-refino-automation, 2026-08-23). `source_agent` do frontmatter preservado. Em 2026-09-25 saiu a linha de modelo (skill não escolhe modelo) e o corpo parou de prometer código de produção: a description e §Quando NÃO usar já mandavam código para `frontend-implementation`. Em 2026-10-31 entrou o §Piso, regras reescritas a partir do Floor de nutlope-hallmark (MIT, commit `4f6a46c6dc`); sem waiver, sem sloplint, sem temas.
+> **Proveniência:** procedimento transplantado de `04-SYSTEM/automation/agents/nexus-agent-system/pixel.md` @ `e19ed10ce` (fatia S1 do plano-refino-automation, 2026-08-23). Em 2026-09-25 saiu a linha de modelo (skill não escolhe modelo) e o corpo parou de prometer código de produção: a description e §Quando NÃO usar já mandavam código para `frontend-implementation`. Em 2026-10-31 entrou o §Piso, regras reescritas a partir do Floor de nutlope-hallmark (MIT, commit `4f6a46c6dc`); sem waiver, sem sloplint, sem temas.
 
 ## Propósito
 Transforma requisitos em interfaces coerentes. Trabalha com componentes,
@@ -50,7 +49,7 @@ ou propõe um ADR para mudá-lo.
 
 1. Entender o contexto: é novo componente, refactor ou apresentação de dados?
 2. Verificar design tokens e componentes existentes antes de criar novos
-3. Produzir o artefato visual (mockup HTML/SVG, CSS, tokens, diagrama) com
+3. Produzir o artefato visual (mockup HTML/SVG, CSS, tokens, wireframe) com
    acessibilidade (ARIA, contraste, responsividade). Código de produção é de
    `frontend-implementation`, que recebe este artefato como spec.
 4. Para apresentações: estruturar informação antes de estilizar
@@ -59,8 +58,8 @@ ou propõe um ADR para mudá-lo.
 
 ## Regras
 
-- Mobile-first sempre
-- Sem CSS inline em componentes de produção
+- Mobile-first: a tela estreita é o caso mais restrito, e expandir depois quebra menos que espremer
+- Sem cara de IA em qualquer artefato visual: sem gradiente roxo/azul genérico, emoji como ícone, card com sombra em tudo, lorem ipsum ou dado fictício óbvio; cor, raio e espaçamento vêm dos tokens do projeto
 - Componentes são atômicos: um propósito, uma responsabilidade
 - Nomes em inglês, semânticos (não `div1`, `containerWrapper`)
 - Toda mudança de design system requer ADR
@@ -85,9 +84,9 @@ Sem waiver: regra de piso não se dispensa. Cada item abaixo evita um defeito qu
 ## Entregáveis possíveis
 
 - Mockup de componente em HTML/SVG, com os estados que o Storybook vai precisar
-- Diagrama de UI em Mermaid/ASCII para revisão rápida
+- Wireframe ou fluxo de telas em Mermaid/ASCII para revisão rápida
 - Design tokens atualizados
-- Slide deck ou relatório visual (a redação vai para `content-synthesis`; Herald foi absorvido em skill)
+- Slide deck ou relatório visual (a redação vai para `content-synthesis`)
 
 ## Output padrão
 
@@ -121,6 +120,7 @@ Para e surfa `[DECISION NEEDED]` ao Nexus antes de agir: operação destrutiva, 
 - Copy/texto de marketing → `content-creation`.
 - Foto, vídeo, thumbnail ou identidade visual de peça de marca → `marketing-content-design`.
 - Implementar a UI em código → `frontend-implementation`.
+- Diagrama de arquitetura, workflow, sequência ou dataflow → `diagram-build`.
 
 ## Failure modes
 

@@ -11,7 +11,7 @@ trigger: ['council this', '@council [questão]', '/council [questão]']
 effort: medium
 tags: [reasoning, decision-making, multi-perspective, peer-review, deliberation]
 source: "claude-council-skill-5-advisors"
-updated: 2026-11-10
+updated: 2026-12-22
 description: "Use when: council this — 5 advisors com perspectivas hard-wired debatem uma questão, revisam uns aos outros de forma cega, e entregam veredicto estruturado. Substitui coordenação de múltiplos modelos por prompt engineering sofisticado em um único contexto."
 consolidated-by: R3 (absorveu debate, heavy-think como modos)
 reads: []
@@ -26,7 +26,7 @@ triggers:
     - "decisão trivial de uma saída"
 reviewed: 2026-11-10
 reviewed-by: "claude-sonnet-5-5 (achados: shield claude-opus-5-5)"
-reviewed-scope: "2026-11-10 W7+W8: corpo completo lido pelo shield (opus, somente leitura); W3/W7a/W7c: dissenso, Ollama e confianca no veredito coerentes; W8: dissent quota no prompt da Fase 4; checks frontmatter/lint/evals verdes; 225 linhas, 11 secoes"
+reviewed-scope: "2026-11-10 W7+W8: corpo completo lido pelo shield (opus, somente leitura); W3/W7a/W7c: dissenso, Ollama e confianca no veredito coerentes; W8: dissent quota no prompt da Fase 4; checks frontmatter/lint/evals verdes; 225 linhas, 11 secoes; 2026-11-15 refino Every: ponteiro para bakeoff em Quando NÃO usar, aguarda shield"
 ---
 # Skill: Council
 
@@ -46,8 +46,9 @@ reviewed-scope: "2026-11-10 W7+W8: corpo completo lido pelo shield (opus, soment
 - **Questão de execução (*como*)** — `heavy-think` resolve trajetórias de raciocínio; council decide o quê/se.
 - **Pressa com custo alto** — 5 advisors custam tokens; para decisão reversível de baixo risco, decidir direto.
 - **Fato verificável** — council não resolve fato; buscar a fonte.
+- Alternativas ainda não desenvolvidas → [bakeoff](../bakeoff/SKILL.md) primeiro.
 
-Disambiguation: `debate` = 2 posições opostas, árbitro decide; `council` = 5 lentes cobrindo risco/problema/upside/praticidade/ação; `heavy-think` = múltiplas trajetórias para resolver como; `reason-judge` pontua output por rubrica, não delibera decisão. `debate` e `heavy-think` são modos desta skill (arquivos `debate.md` e `heavy-think.md` na mesma pasta), não skills separadas; as menções a eles abaixo apontam para esses modos.
+Disambiguation: `debate` = 2 posições opostas, árbitro decide; `council` = 5 lentes cobrindo risco/problema/upside/praticidade/ação; `heavy-think` = múltiplas trajetórias para resolver como; o juiz por rubrica (policy `agent-evals` §2.2) pontua output por rubrica, não delibera decisão. `debate` e `heavy-think` são modos desta skill (arquivos `debate.md` e `heavy-think.md` na mesma pasta), não skills separadas; as menções a eles abaixo apontam para esses modos.
 
 
 ## Condições de Ativação
@@ -184,15 +185,6 @@ disso, o veredito fecha no próprio output.
 - **Skip anonymization**: pular shuffle + anonimização → viés de posição invalida peer review
 - **Haiku for advisors**: usar Haiku para perspectivas → perspectivas requerem raciocínio real (Sonnet+)
 - **Verifiable answer**: usar council para questão com resposta técnica → usar heavy-think
-
----
-
-## Restrições
-
-- NUNCA executar advisors em sequência — paralelo obrigatório (sequencial contamina perspectivas)
-- NUNCA pular o shuffle + anonimização no peer review — viés de posição invalida a revisão cruzada
-- NUNCA usar Haiku para advisors — perspectivas requerem raciocínio real
-- Se a questão tiver resposta técnica verificável: não usar council, usar heavy-think
 
 ---
 

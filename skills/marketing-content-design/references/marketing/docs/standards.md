@@ -5,15 +5,15 @@ kind: doc
 name: marketing-system-standards
 title: "Marketing System — Standards"
 version: 1.0.0
-updated: 2026-08-17
-reviewed: 2026-10-11
-reviewed-by: claude-sonnet-5-5
-reviewed-scope: "Lido inteiro em 2026-10-11 (W4 do plano drift-reorg-skills). Aberto: signal, anchor e prism, citados como agentes ativos, nao existem em agents/active/; so ha copias em 08-ARCHIVE (Signal e Anchor em disapproved/, Prism e Folio em approved/). Conteudo nao alterado; candidato a arquivar. Voz, paleta e criterios de qualidade nao dependem dos agentes e seguem coerentes com canvas.md; os nomes de agente dentro dele herdam o problema acima."
+updated: 2026-12-24
+reviewed: 2026-12-24
+reviewed-by: claude-opus-5-6
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W11); sem segundo revisor."
 ---
 
 # Padrões do Marketing System
 
-## Voz de Michel (todos os agentes)
+## Voz da marca (toda entrega)
 
 - **Tom:** direto, técnico-acessível, profundidade real
 - **Nunca:** guru motivacional, frases de calendário, linguagem corporativa
@@ -32,22 +32,22 @@ reviewed-scope: "Lido inteiro em 2026-10-11 (W4 do plano drift-reorg-skills). Ab
 
 Tipografia: system fonts com fallback (`-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`)
 
-## Critérios de qualidade por agente
+## Critérios de qualidade por entrega
 
-### Anchor (modos Vox/Frame absorvidos)
+### Texto e roteiro (`content-creation`)
 - Hook para scroll em <10 palavras
 - Thread: progressão lógica clara (cada tweet leva ao próximo)
 - Post único: funciona standalone sem contexto
 - Reply: humano, 1-3 linhas, não agressivo
 - Vídeo (YouTube): roteiro com gancho nos primeiros 15s, CTA único
 
-### Prism — modos SITE e DOCUMENTO (specs `canvas` e `folio`)
+### Site (spec `canvas`) e documento HTML (`visual-design`)
 - HTML completo e funcional — zero placeholders sem exemplo
 - Responsivo: 375px / 768px / 1280px
 - Leitura do documento <90s (one-pager) ou <5s/slide (deck)
 - Newsletter: inline CSS, largura máx. 600px
 
-### Prism (modo Lens absorvido)
+### Prompt de imagem (`marketing-content-design` MODO 3)
 - Prompts DALL-E em inglês
 - Prompt sempre inclui: subject + estilo + composição + paleta + mood + ratio + qualidade
 - Série: DNA visual documentado e reutilizável
@@ -55,9 +55,8 @@ Tipografia: system fonts com fallback (`-apple-system, BlinkMacSystemFont, 'Sego
 
 ## Anti-padrões
 
-- ❌ Agentes criando estratégia — isso fica nos agentes de estratégia externos
-- ❌ Conteúdo genérico sem contexto Michel
+- ❌ Peça visual definindo estratégia de marca — isso é de `content-creation` MODOS 1–4
+- ❌ Conteúdo genérico sem contexto da marca
 - ❌ HTML com dependências não declaradas
 - ❌ Prompts DALL-E em português
 - ❌ Posts sem hook
-- ❌ ~~`progress.md` desatualizado por mais de 1 sessão~~ — doc arquivado em 2026-10-11 (`08-ARCHIVE/system/2026-10-11--marketing-docs/progress.md`)

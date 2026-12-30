@@ -6,11 +6,11 @@ name: article-draft
 type: skill
 version: "1.2.0"
 created: "2026-08-16"
-updated: 2026-10-25
+updated: 2026-12-23
 status: active
 owner: nexus
 tags: ["writing", "blog"]
-description: "Use when: escrever artigo técnico longo para o blog a partir de material do vault (concept, source, decisão, erro corrigido). Monta rascunho em 01-PROJECTS/blog/drafts/ no registro A (Karpathy). Material bruto sem destino vai para writing-shape; thread para x-thread-weekly ou content-creation; publicar é `article-publish`."
+description: "Use when: escrever artigo técnico longo para o blog a partir de material do vault (concept, source, decisão, erro corrigido), rascunho em 01-PROJECTS/blog/drafts/ no registro A. Material sem destino é `writing-shape`; publicar é `article-publish`."
 invocation: "/article-draft <tema>"
 triggers:
   positive:
@@ -20,7 +20,7 @@ triggers:
     - post técnico
     - transforma isso em artigo de blog
   negative:
-    - thread do X (use content-creation; o digest semanal x-thread-weekly está pausado)
+    - thread do X (use content-creation; o digest semanal x-thread-weekly foi arquivado em 2026-12-13)
     - concept page (use ingest/concept; artigo é para público externo)
     - publicar artigo pronto (use article-publish)
     - doc de harness/skill (registro C, não A)
@@ -42,7 +42,7 @@ verifier:
 human_gate: false
 reviewed: 2026-10-25
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
-reviewed-scope: "2026-10-25: conferido contra disco com revisao shield (opus, somente leitura). Corrigidos: wikilink nao publicado sem alias BARRA o publish (blog-publish.py:284-289), nao vira texto puro; cadeia de escrita sem content-design-review; voice-registers.md inexistente (e voice-registers/SKILL.md) e alegacao de quarantine (status active); rota de thread para workflow pausado; tools sem bash; template sem date. Conferido ok: catalogo item 9, A1-A6, voice-lint --strict, paths de consumes/reads."
+reviewed-scope: "2026-10-25: conferido contra disco com revisao shield (opus, somente leitura). Corrigidos: wikilink nao publicado sem alias BARRA o publish (blog-publish.py:285#publicado, bloco 284-289), nao vira texto puro; cadeia de escrita sem content-design-review; voice-registers.md inexistente (e voice-registers/SKILL.md) e alegacao de quarantine (status active); rota de thread para workflow pausado; tools sem bash; template sem date. Conferido ok: catalogo item 9, A1-A6, voice-lint --strict, paths de consumes/reads."
 ---
 
 # article-draft — artigo técnico a partir do vault
@@ -53,7 +53,9 @@ acesso ao vault, sem contexto das suas notas.
 
 ## Quando NÃO usar
 
-1. **Thread do X** → `content-creation` MODO 9 para thread avulsa (registro B, Thariq); o workflow semanal `x-thread-weekly` está `status: paused`.
+Se o pedido cair em um item desta lista, diga na resposta qual skill cobre o caso e encaminhe para ela.
+
+1. **Thread do X** → `content-creation` MODO 9 para thread avulsa (registro B, Thariq). O digest semanal `x-thread-weekly` foi arquivado em 2026-12-13.
 2. **Concept page** → o destino é `03-RESOURCES/concepts/`, leitor é você mesmo;
    artigo é para fora e não pode depender de wikilink.
 3. **Doc de harness, skill, ADR** → registro C (Boris), não A.

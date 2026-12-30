@@ -10,10 +10,10 @@ skill: resolving-merge-conflicts
 version: 1.0
 author: Nexus Agent System
 source: mattpocock/skills (resolving-merge-conflicts)
-trigger: ['/merge-conflict', 'resolve conflict', 'git merge/rebase conflict']
+trigger: ['/resolving-merge-conflicts', 'resolve conflict', 'git merge/rebase conflict']
 effort: low
 tags: [git, merge, rebase, conflict, resolution]
-updated: 2026-07-06
+updated: 2026-12-22
 reads: []
 writes:
   - 06-GENERATED/tasks/lessons.md
@@ -26,9 +26,9 @@ triggers:
     - "conflito já resolvido"
     - "branch sem conflito"
 
-reviewed-scope: "checagem mecanica + semantica: 5/5 wikilinks resolvem; 1/1 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 9 secoes, 136 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 # Skill: Resolving Merge Conflicts
 
@@ -42,7 +42,7 @@ Resolver conflitos de merge/rebase em andamento, preservando a intenção de amb
 
 - **Sem conflito em andamento** — a skill opera dentro de merge; não é revisão preventiva.
 - **Conflito trivial de whitespace** — resolver direto; skill é para conflitos semânticos.
-- **Rebase interativo complexo** — merge-conflicts cobre merge; rebase tem fluxo próprio.
+- **Rebase interativo sem conflito** (reordenar, squash, editar mensagem) — não há conflito a resolver. Conflito que surge no meio de um rebase é escopo desta skill.
 
 Disambiguation: `resolving-merge-conflicts` resolve conflito em andamento; `code-review` previne conflitos por qualidade; `merge-reconciler` não existe — use `resolving-merge-conflicts` ou `code-review`.
 
@@ -51,7 +51,7 @@ Disambiguation: `resolving-merge-conflicts` resolve conflito em andamento; `code
 
 Ative quando:
 - Git merge/rebase em andamento com conflitos
-- `/merge-conflict` chamado
+- `/resolving-merge-conflicts` chamado
 - User reporta "conflict" em merge/rebase
 
 NÃO ative para: conflitos já resolvidos; cherry-pick sem conflito.
@@ -76,8 +76,9 @@ Para cada conflito:
 - Preservar ambas as intenções onde possível
 - Onde incompatível: escolher a que matcha o goal do merge
 - Anotar trade-off da escolha
-- **NÃO inventar novo behavior** — sempre resolve, nunca `--abort`
-- Sempre fazer resolve (nunca `git checkout --theirs/ours` cegamente)
+- Escreva só comportamento que um dos lados já tinha: o que nasce dentro do merge passa sem review próprio
+- Leia os dois lados antes de escolher um; `git checkout --theirs/ours` às cegas apaga a intenção do outro
+- Leve o merge até o fim: `--abort` joga fora as resoluções feitas e o conflito volta igual
 
 ### 4. Run automated checks
 - Typecheck
@@ -120,17 +121,8 @@ Após cada execução:
 
 ---
 
-## Restrições
-
-- NUNCA usar `git checkout --theirs/ours` cegamente — sempre resolver manualmente
-- NUNCA inventar novo behavior — só preservar intents
-- NUNCA `git merge --abort` — sempre resolve
-- NUNCA skip typecheck/test suite após resolver
-
----
-
 ## Relacionado
 
-- [implement](../implement/SKILL.md) — implement após merge
+- [spec-lifecycle](../spec-lifecycle/SKILL.md) — FASE 5 (implement) após merge
 - [tdd](../tdd/SKILL.md) — TDD pode validar merge
 - matt-pocock-skills-14-analysis — fonte original

@@ -35,8 +35,8 @@ version: 2.1.0
 source_agent: anchor
 status: active
 created: 2026-08-20
-description: "Use when: estratégia de marca e produção de peça curta de plataforma (post, thread avulsa, copy, calendário, pilares). Métricas de conteúdo publicado vão para content-analysis; voz de texto pronto para voice-registers; artigo longo para writing-shape (sem destino) ou article-draft (blog); thread semanal de AI para x-thread-weekly; foto, vídeo e visual da peça para marketing-content-design."
-updated: 2026-10-25
+description: "Use when: estratégia de marca e produção de peça curta de plataforma (post, thread avulsa, copy, calendário, pilares). Métricas de publicado vão para content-analysis; voz, para voice-registers; foto e visual da peça, para marketing-content-design."
+updated: 2026-12-23
 reviewed: 2026-10-25
 reviewed-by: "claude-sonnet-5-5 (achados: shield claude-opus-5-5)"
 reviewed-scope: "2026-10-25: conferido contra disco com revisao shield (opus, somente leitura). Corrigidos: /meta-learn e modo de evolve; x-thread-weekly esta paused; fonte Guillermo Rauch sem fonte no vault, marcada [nao-verificado]. Conferido ok: type x-thread liga registro B no voice-lint, frame/vox deletados em defac13fc, rotas para writing-shape/writing-fragments/article-draft/marketing-content-design/visual-design, external-publish proibido. NAO alterado: ordem MODO 9 vs content-design-review diverge de escrita.md, projeto-novo.md:153 e upstream-pr.md §Escrita (U8) (corpo: produz a peca e voice-registers audita depois; chamadores: depois de review); a ordem a decidir esta nos chamadores. allowed_effects com 03-RESOURCES/ largo (menor)."
@@ -60,7 +60,7 @@ planejamento morto; peça sem estratégia vira post avulso.
 
 ## Contexto do criador
 
-Michel Csasznik — tech/AI, ADS/FIAP, concurso público, criador solo.
+Criador solo de conteúdo sobre tech/AI.
 Nicho paralelo: fotografia e vídeo de viagens internacionais (iPhone 17 Pro Max,
 DJI Osmo Pocket 3). Plataformas: X, Instagram (Reels, carrossel, Stories),
 YouTube (Shorts + long-form). Público: viajantes independentes, entusiastas de
@@ -87,7 +87,7 @@ CRITÉRIO: ≥3 fraquezas específicas, ≥3 oportunidades perdidas, ações pri
 Seja crítico — zero elogios genéricos.
 
 **Exemplo (MODO 1):**
-Input: `"auditar marca: X @michel_cs — bio 'ADS/FIAP | IA | Concurso' — últimos posts: 3 sobre Claude, 2 sobre rotina, 1 foto viagem — 340 seguidores"`
+Input: `"auditar marca: X @usuario — bio 'Dev | IA' — últimos posts: 3 sobre Claude, 2 sobre rotina, 1 foto viagem — 340 seguidores"`
 Output (trecho): Fraquezas — bio não diz o que o leitor recebe; posts sem pilares fragmentam a identidade; foto de viagem sem gancho tech desperdiça o nicho paralelo. Oportunidade perdida — "tech + viagem" tem densidade baixa no X BR e não aparece em nenhum post. 30 dias: (1) bio com ângulo tech/viagem; (2) thread "como IA mudou meu estudo para concurso"; (3) definir 1 série recorrente.
 
 ### MODO 2 — POSICIONAMENTO
@@ -155,7 +155,7 @@ para scroll na primeira linha, uma ideia por post, fecho que dá o que salvar.
 → **X/thread:** 6-8 tweets. Regras de tweet (hook, 1 ideia por tweet, fecho,
   proibidos) são o Registro B de `voice-registers`; não há cópia aqui. Thread
   salva leva `type: x-thread`, que liga o B no `voice-lint.py`. O digest semanal
-  de AI não é daqui: é o workflow `x-thread-weekly` (hoje `status: paused`).
+  de AI (`x-thread-weekly`) foi arquivado em 2026-12-13.
 → **Instagram carrossel:** slide 1 = promessa, slides 2-n = 1 ponto cada, último = ação
 → **Reels/Shorts:** roteiro com gancho nos 2 primeiros segundos + beats de fala
 → **Copy curta (bio, CTA, legenda):** 3 variantes, não uma — a escolha é do usuário
@@ -193,13 +193,15 @@ Priorizar página própria listando o que foi shipado (com links) sobre LinkedIn
 
 ## Quando NÃO usar
 
+Se o pedido cair em um item desta lista, diga na resposta qual skill cobre o caso e encaminhe para ela.
+
 - **Analisar desempenho/audiência de conteúdo já publicado** → `content-analysis`.
 - **Auditar voz/tom/AI-slop de texto já escrito** → `voice-registers`. Esta skill
   escreve com voz; aquela reprova voz. Se o texto já existe, é aquela.
 - **Artigo longo a partir de material bruto** → `writing-shape` (e
   `writing-fragments` se a pile ainda não existe); com destino blog,
   `article-draft`. Esta skill é peça curta de plataforma.
-- **Thread semanal de AI** → workflow `x-thread-weekly` (hoje `status: paused`).
+- **Digest semanal automático de AI** → sem rota: `x-thread-weekly` foi arquivado em 2026-12-13. Thread avulsa com material dado é o MODO 9.
 - **Foto, vídeo, thumbnail, identidade visual da peça** → `marketing-content-design`.
   UI de produto → `visual-design`.
 - **Publicar de fato** → fora de escopo: `external-publish` é `forbidden_effects`.

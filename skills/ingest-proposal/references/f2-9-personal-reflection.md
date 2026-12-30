@@ -5,24 +5,22 @@ type: skill
 status: active
 parent: "[ingest-proposal](../SKILL.md)"
 created: 2026-10-10
-updated: 2026-10-10
-reviewed: 2026-10-11
-reviewed-by: claude-sonnet-5-5
-reviewed-scope: "Lido inteiro em 2026-10-11 (W3 do plano drift-reorg-skills). Wikilinks e paths citados conferidos no disco por script. Corrigido o ponteiro `ingest-proposal.md` para `SKILL.md`; F2.9 esta em SKILL.md:72. migration-triagem-binary existe."
+updated: 2026-12-24
+reviewed: 2026-12-24
+reviewed-by: claude-opus-5-6
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W11); sem segundo revisor."
 ---
 
-# F2.9 Personal Reflection (reflect: true only)
+# F2.9 Personal Reflection (superada pela F4)
 
-Condição de uso: a source chega com `reflect: true`. Volta ao procedimento principal em `SKILL.md`, passo 2 (F2.9).
+> **A F2 não escreve reflexão.** Hoje `## Minha Síntese` é da F4-aprendizado: `pipeline-f4-run.py` propõe até 3 páginas por fire com `reflect: proposed`, e o humano troca para `true` ou `false`. Use esta página só para escrever a seção à mão.
 
-**Princípio**: informação → conhecimento exige um passo de síntese pessoal. O gate é o marcador binário `reflect: true`: resposta "sim" à pergunta *"isso muda como eu trabalho?"* no gate de reflexão diário (srs-sources FASE 0.5). Ver migration-triagem-binary.
+**Princípio**: informação → conhecimento exige um passo de síntese pessoal. `reflect: true` é a resposta "sim" do humano à pergunta *"isso muda como eu trabalho?"*; nenhum agente se concede essa flag. Ver migration-triagem-binary.
 
 ## Quando ativar
 
 - **Só `reflect: true`**: approved sem a flag não recebe Minha Síntese (a maioria).
-- Na 1ª ingestão a flag costuma estar ausente → skip; gerada em pipeline posterior, depois que o gate marcar `reflect: true`.
-- **Só artigos/ai-agents**: FIAP é material de estudo (preservar, não refletir).
-- Máximo 3 reflections por run (evitar fadiga).
+- **Fora do escopo**: FIAP é material de estudo (preservar, não refletir).
 
 ## Template: seção adicionada ao final da source page
 
@@ -38,7 +36,7 @@ Condição de uso: a source chega com `reflect: true`. Volta ao procedimento pri
 
 ## Execução
 
-Após gerar a source page `reflect: true`, uma chamada de IA adicional (mesmo modelo, mesmo contexto da source page) gera `## Minha Síntese`. **Sem bash**: é síntese, não extração. Custo marginal ~100 tokens/source (embutido na mesma chamada que gera a source page).
+**Sem bash**: é síntese, não extração. Quem escreve na página é o Nexus; esta skill não grava em `03-RESOURCES/`.
 
 ## Guardrails
 

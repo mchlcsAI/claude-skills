@@ -4,11 +4,16 @@ parent: "[report-synthesis](SKILL.md)"
 kind: reference
 name: reference-report-synthesis
 type: skill-reference
-reviewed-scope: "checagem mecanica 2026-09-20: 3/3 paths citados existem; 1/1 script citado resolve; 0 wikilink real (os 11 casados pelo regex sao sintaxe bash `[[ ]]` e interpolacao); 6 secoes, 247 linhas; corpo é fatia verbatim de report-synthesis.md movida em f735c0631, conteudo nao reavaliado"
-reviewed-by: claude-opus-5
-reviewed: 2026-09-20
-updated: 2026-09-17
+reviewed-scope: "2026-12-24: conferido contra o workflow F3-relatorio (F3.4, F3.4b e F3.7 seguem no bloco semantico do fechamento), a skill-mae e o --help de kanban-inbox-append.py. Corrigidos: quem escreve e' o Nexus, custo da F3.7 e a secao de equivalencia. NAO conferido: execucao dos blocos bash"
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
+updated: 2026-12-24
 ---
+
+> **Quem executa: o Nexus**, no fechamento, como manda
+> `04-SYSTEM/automation/workflows/vault-maintenance/pipeline-drain/F3-relatorio.md` (F3.4, F3.4b e F3.7).
+> A skill `report-synthesis` só devolve JSON: ela não escreve o register, o kanban nem o relatório
+> (`forbidden_effects`). Se esta página divergir do workflow, o workflow vale.
 
 ## Contents
 
@@ -202,7 +207,7 @@ echo "| Manifest entries | $MANIFEST_ENTRIES |"
 
 ### Regra
 
-- **Zero AI cost** — bash only, roda em <30s
+- **Zero AI cost** — bash only. Não é rápido: faz um `grep -r` do vault por source page, e são cerca de 12 mil páginas (2026-12-24); rode em background
 - **Append ao relatório** — não é arquivo separado
 - **Trend tracking** — comparar com run anterior (se disponível em ingest-diario-*.md)
 - **Orphan rate >30%** → flag para Nexus: vault precisando de connection-finder skill
@@ -237,3 +242,4 @@ Este skill executa o mesmo método do report-agent:
 - Mesma chamada a `pipeline-receipts.py render`
 - Mesmas limitações (max 3 itens, sem contagens, sem voz autoral)
 - Diferença: não é despachado como agente; é executado pelo chamador
+- Contrato vigente (campos, limites, `evidence_refs`): a skill-mãe e o schema, não esta lista

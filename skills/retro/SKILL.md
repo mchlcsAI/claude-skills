@@ -6,17 +6,18 @@ version: "1.0.0"
 kind: skill-proc
 resolver-status: exposed
 name: retro
-description: "Use when: /retro — retrospectiva de sessão que propõe melhoria no AMBIENTE do agente (navegação, gate automático, tool economy, no-op em steering file, acesso a informação), não no comportamento dele. Diferente do modo retrospectiva de [evolve](../evolve/SKILL.md) (que extrai padrão da sessão para virar skill) e de hill-climb (que roda eval fixture); retro conserta o terreno em que o agente pisa."
+description: "Use when: /retro — retrospectiva de sessão que propõe melhoria no AMBIENTE do agente (navegação, gate automático, tool economy, acesso a informação), não no comportamento. Extrair skill é `evolve`; eval fixture é hill-climb."
 triggers:
   positive:
     - "/retro"
+    - "@retrospective [N dias]"
     - "retrospectiva de sessão"
     - "por que essa sessão foi cara"
     - "regra do CLAUDE.md devia ser gate ou hook"
   negative:
     - "extrair skill nova da sessão (evolve)"
     - "endurecer agente contra fixture (hill-climb)"
-updated: 2026-10-25
+updated: 2026-12-27
 effort: medium
 trigger: "/retro"
 reads:
@@ -27,7 +28,7 @@ writes:
   - 06-GENERATED/reports/hill-proposals/
 reviewed: 2026-10-25
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
-reviewed-scope: "Revisao 2026-10-25: evolve modo retrospectiva = codex-retrospective (fronteira declarada); CODING_STANDARDS so em repo externo; destino hill-proposals/retro-<data>/REPORT.md (layout do loop Hill); limiar 2 ou mais; trigger CLAUDE.md inchado removido (roteia para writing-for-agents). NAO conferido: source de Zach Lloyd/Poteto nao sustenta a tese; retro ausente do MOC de skills e do run-skill-evals; trigger-eval nao re-rodado."
+reviewed-scope: "Revisao 2026-10-25: evolve modo retrospectiva = codex-retrospective (fronteira declarada); CODING_STANDARDS so em repo externo; destino hill-proposals/retro-<data>/REPORT.md (layout do loop Hill); limiar 2 ou mais; trigger CLAUDE.md inchado removido (roteia para writing-for-agents). NAO conferido: source de Zach Lloyd/Poteto nao sustenta a tese; retro ausente do MOC de skills e do run-skill-evals; trigger-eval nao re-rodado.; 2026-11-15 refino Every: ponteiro para lesson-capture em Quando NÃO usar, aguarda shield"
 ---
 
 > Adaptado de `mattpocock/skills` → `in-progress/retro` (2026-08-30).
@@ -76,15 +77,16 @@ ou está explicitamente marcada sem achado. Categoria não visitada não conta.
 - **Acesso a informação** — dá para aumentar o acesso do agente? Log de servidor
   em tee, leitura somente-leitura de serviço externo. *Use quando* uma informação
   crucial não estava disponível.
-- **Correção repetida vira gate** — nas transcrições/logs da sessão, levante as
-  intervenções humanas (correção, pedido de refazer) e agrupe por tema. Correção
-  que aparece **2 ou mais vezes** vira restrição determinística (hook, regra de
-  lint, schema check, teste), não regra em prosa: agente segue restrição do
+- **Correção humana vira gate** — nas transcrições/logs da sessão, levante as
+  intervenções humanas (correção, pedido de refazer) e agrupe por tema. Toda
+  correção humana checável vira candidato a restrição determinística (hook, regra
+  de lint, schema check, teste), não regra em prosa; a contagem de ocorrências só
+  ordena a prioridade, e uma correção única já basta. Agente segue restrição do
   ambiente com mais fidelidade que regra branda (Zach Lloyd, "factory
   engineering"; palestra do Poteto `[hyp]`: tese não confirmada na source do vault). Cada candidato sai com contagem de
   ocorrências e tipo de gate proposto; gate novo só conta com negativo plantado
-  (contrato 4). *Use quando* o humano repetiu a mesma correção na sessão.
-- **Script recorrente** — tarefa repetida, ou correção que o agente errou 2 ou mais vezes →
+  (contrato 4). *Use quando* o humano corrigiu o agente na sessão.
+- **Script recorrente** — tarefa repetida →
   recomendar script/CLI próprio (+ skill que o chama). Todo script novo exige gate
   com negativo plantado e teste que falha quando o layout/API muda, senão apodrece
   em silêncio e o agente confia no output. *Use quando* a mesma tarefa mecânica
@@ -115,19 +117,25 @@ menos sobrando.
 - Gates em `04-SYSTEM/scripts/` — gate novo só conta quando detecta negativo
   plantado (contrato 4 do `CLAUDE.md`).
 
+## Modos
+
+- **Padrão** (`/retro`): a sessão única, pelas categorias acima.
+- **N dias** (`@retrospective [N dias]`): janela de dias de erros repetidos, fricção e routing. Carregue [codex-retrospective](codex-retrospective.md).
+
 ## Quando NÃO usar
 
 retro conserta o **terreno** — steering, gate, tool, ponteiro. Fora disso, a
 irmã certa:
 
 - Extrair um **padrão da sessão para virar skill nova** →
-  [evolve](../evolve/SKILL.md) (modo padrão, Fase 1). O modo retrospectiva de `evolve` ([codex-retrospective](../evolve/codex-retrospective.md)) revisa N dias de erros repetidos e fricção e se sobrepõe a retro nessas categorias: sessão única e ambiente é retro; janela de dias e routing é codex-retrospective. retro propõe
+  [evolve](../evolve/SKILL.md) (modo padrão, Fase 1). retro propõe
   melhoria de ambiente, não cria capability.
 - **Endurecer um agente contra fixture de eval** →
   [hill-climb](../hill-climb/SKILL.md). retro não roda eval nem
   mede regressão comportamental.
 - **Corrigir o output pontual desta sessão** → faça a correção direto no
   artefato. retro só levanta melhoria de ambiente para runs futuras.
+- Guardar a lição de um problema resolvido na forma mais barata (teste, hook, memória) → [lesson-capture](../lesson-capture/SKILL.md).
 
 ## Completion
 

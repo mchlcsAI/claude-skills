@@ -5,17 +5,18 @@ status: active
 kind: skill-proc
 resolver-status: exposed
 name: connection-finder
-description: "Use when: varrer fontes dos últimos 7 dias contra o vault · procurar conexões cross-domain e contradições. Scan sources from last 7 days vs entire vault. Surface non-obvious cross-domain connections, contradictions, and converging patterns. Apply high-confidence wikilinks bidirectionally. report-synthesis só agrega receipts F1+F2 em relatório: varrer conexões depois de ingerir 5+ fontes, ou rodar a fase F2 da revisao-semanal de sábado, é aqui."
+description: "Use when: varrer fontes dos últimos 7 dias contra o vault · procurar conexões cross-domain e contradições · wikilinks de alta confiança nos dois sentidos, após 5+ fontes ou na fase F2 da revisao-semanal. MODO SWEEP: varrer contradições / reconciliar claims contraditórias. Agregar receipts é `report-synthesis`."
 skill: connection-finder
-version: 2.2
+version: 2.4
 schedule: "sábado 5h (fase F2 de revisao-semanal)"
 scheduler_task: revisao-semanal
 tags: [routine, connections, cross-link, compounding]
 sources:
   - CyrilXBT Connection Finder
   - DamiDefi JARVIS
-updated: 2026-09-25
+updated: 2026-12-22
 reads:
+  - 06-GENERATED/reports/connections/
   - 03-RESOURCES/sources/
   - 03-RESOURCES/concepts/
   - 03-RESOURCES/entities/
@@ -28,6 +29,7 @@ triggers:
     - "find connections"
     - "pós-ingest de 5+ fontes"
     - "revisao-semanal F2 (sábado 5h)"
+    - "varrer contradições / reconciliar claims contraditórias (MODO SWEEP)"
   negative:
     - "varredura já feita no ciclo"
     - "fonte sem ## Tese"
@@ -37,9 +39,9 @@ tools: ["bash"]
 references: []
 verifier: ["Require wikilinks de alta confiança aplicados bidirecionalmente e contradições reportadas."]
 human_gate: false
-reviewed-scope: "checagem mecanica + semantica: 1/1 wikilinks resolvem; 3/3 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 13 secoes, 321 linhas; drift R13/R14: 1 achados resolvidos (decisoes D1-D4 A / SKILL_REF)"
-reviewed-by: R15 (claude-sonnet; decisoes D1-D4 A)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 
 # Connection Finder
@@ -65,17 +67,11 @@ Scan sources from last 7 days vs entire vault. Surface connections humans wouldn
 
 ### 1. Collect recent sources
 
-Prefer `ingested:` frontmatter field over `mtime -7` — mtime resets on git checkout/sync and produces false positives/negatives.
+Usar `recent-sources.py` (`04-SYSTEM/scripts/recent-sources.py`), não grep por `^ingested:`: schema 2 não grava `ingested:` (usa `created:`), e o grep zera a janela. Mtime também não serve (reseta em checkout/sync).
 
 ```bash
 cd $VAULT_DIR
-SEVEN_DAYS_AGO=$(date -v-7d -I 2>/dev/null || date -d '7 days ago' -I 2>/dev/null)
-grep -rl "^ingested:" 03-RESOURCES/sources/ 2>/dev/null | while read f; do
-  date=$(grep "^ingested:" "$f" | head -1 | sed 's/ingested: *//')
-  if [[ "$date" > "$SEVEN_DAYS_AGO" ]]; then
-    echo "$f"
-  fi
-done > /tmp/recent_sources_all.txt
+python3 04-SYSTEM/scripts/recent-sources.py --list > /tmp/recent_sources_all.txt
 
 # Tese-filter: source sem `## Tese` = stub/thin → polui pool com falsa convergência.
 # Só entram no pool os que têm síntese central.
@@ -84,6 +80,8 @@ RECENT_COUNT=$(wc -l < /tmp/recent_sources.txt | tr -d ' ')
 DROPPED=$(( $(wc -l < /tmp/recent_sources_all.txt) - RECENT_COUNT ))
 [ "$DROPPED" -gt 0 ] && echo "Tese-filter: $DROPPED sources sem ## Tese excluídos do pool"
 ```
+
+Janela e data de entrada vêm do script (`--days` default 7, `--today` default `CYCLE_SLOT_DATE`).
 
 0 sources -> stop. Report "No new sources this week."
 
@@ -184,47 +182,15 @@ source-A <-> source-B
 
 ### 7. Link Repair
 
-Conexões novas são valiosas; links quebrados são dívida. Repare antes de sugerir conexões. Script: `scripts/repair_links.py` (scan, basename match, criação de stubs, verificação). Rodar após batches de ingest.
+Repare antes de sugerir conexões. Script: `04-SYSTEM/scripts/repair_links.py` (scan, basename match, criação de stubs, verificação). Rodar após batches de ingest. Dry-run por default: ler a lista antes de aplicar.
 
 ```bash
-python3 scripts/repair_links.py
-# Output: /tmp/link_repair_summary.md com links reparados, stubs criados, % resolução
+python3 04-SYSTEM/scripts/repair_links.py           # lista o que faria
+python3 04-SYSTEM/scripts/repair_links.py --write   # aplica
+# Output: stdout com links reparados, stubs criados, % resolução
 ```
 
-Para batches pequenos ou verificação inline, usar o snippet bash abaixo:
-
-```bash
-# Scan all source pages for broken concept/entity links
-BROKEN_LINKS="/tmp/broken_links.txt"
-> "$BROKEN_LINKS"
-for f in $(cat /tmp/recent_sources.txt); do
-  links=$(grep -oE '\[\[03-RESOURCES/(concepts|entities)/[^\]]+\]\]' "$f" 2>/dev/null)
-  for link in $links; do
-    path=$(echo "$link" | sed 's/\[\[//;s/\]\]//')
-    [[ -f "$VAULT/$path.md" || -f "$VAULT/$path" ]] || echo "$f|$link" >> "$BROKEN_LINKS"
-  done
-done
-
-BROKEN_COUNT=$(wc -l < "$BROKEN_LINKS" | tr -d ' ')
-if [[ $BROKEN_COUNT -gt 0 ]]; then
-  echo "## Broken Links Repaired"
-  echo "| Source | Broken Link | Action |"
-  echo "|--------|-------------|--------|"
-  while IFS='|' read -r src link; do
-    basename=$(echo "$link" | sed 's/.*\///;s/\]\]//')
-    match=$(find "$VAULT/03-RESOURCES/concepts/" "$VAULT/03-RESOURCES/entities/" \
-      -name "${basename}.md" -print -quit 2>/dev/null)
-    if [[ -n "$match" ]]; then
-      correct_path="${match#$VAULT/}"
-      correct_path="${correct_path%.md}"
-      sed -i '' "s|$link|${correct_path}|g" "$src"
-      echo "| $(basename $src) | $link → ${correct_path} | redirected |"
-    else
-      echo "| $(basename $src) | $link | create stub |"
-    fi
-  done < "$BROKEN_LINKS"
-fi
-```
+Lote pequeno usa o mesmo script. Não reescreva source com `sed`: casar só pelo basename troca o link errado sem prévia.
 
 ### 8. Update hot cache
 
@@ -242,6 +208,35 @@ Append to `04-SYSTEM/system/state/context/hot.md`:
 - Confirm link resolves before adding
 
 **Medium confidence**: only suggest in report. Do NOT edit sources.
+
+---
+
+## MODO SWEEP — reconciliar contradições
+
+Absorvido de `contradiction-sweep` (aprovado 2026-12-06). O scan normal só sinaliza contradição; este modo a reconcilia ou a entrega para decisão humana. Não gera conexões novas.
+
+**Ativação:** fase F2.7 da revisao-semanal quando o relatório de conexões trouxe **mais de 2 contradições**; também bi-weekly sábado 8h (após o scan), `@connection-finder sweep` ou "sweep contradictions". Corpus pequeno e estável, ou semana sem ingest: não rodar.
+
+**Procedimento** (lê `06-GENERATED/reports/connections/`; escreve `06-GENERATED/reports/contradiction-sweep-YYYY-MM-DD.md`):
+
+1. Coletar pares candidatos: relatórios de conexão com seção `## Contradi` (`grep -l "## Contradi" 06-GENERATED/reports/connections/*.md | tail -5`), concepts com >3 sources e sources do mesmo domínio publicadas com >30 dias de distância.
+2. Classificar: factual, metodológica, temporal, perspectiva ou superseded.
+
+| Tipo | Resolução |
+|------|-----------|
+| Factual | achar fonte primária, atualizar a defasada |
+| Metodológica | documentar ambas com o contexto de cada uma |
+| Temporal | marcador temporal, atualizar o concept |
+| Perspectiva | síntese citando os dois pontos de vista |
+| Superseded | marcar a antiga como superseded e linkar a nova |
+
+3. Auto-resolver só **factual ou temporal** com confiança >=80% (ex.: claim de 2024 contrariado com evidência em 2026 → `[superseded YYYY-MM-DD]`). Hierarquia: paper > doc oficial > blog de especialista > rede social. Metodológica, perspectiva ou confiança <80% nunca se auto-resolvem.
+4. Relatório: seções `Auto-Resolved` (fonte A, fonte B, resolução, confiança) e `Pending Human Decision` (fontes, opções A/B/C concretas, recomendação).
+5. Se houver pendentes, acrescentar ao `hot.md`: `## Contradictions YYYY-MM-DD | N pending human decision` + link do relatório.
+
+**Limites:** máx. 20 pares por sweep (>20 sugere problema sistêmico: sinalizar ao Nexus no relatório); nunca apagar nem sobrescrever conteúdo de source, só marcar/anotar; todo wikilink do relatório resolve.
+
+**Failure modes:** auto-resolver metodológica; deletar source ao reconciliar; deixar pendente sem opções A/B/C.
 
 ---
 
@@ -271,28 +266,31 @@ Before finalizing report:
 ## Failure modes
 
 - **Fabricated connections**: inventar convergência com <2 sources concordando → mínimo 2 sources para convergência
-- **Orphan inflation por mtime**: usar mtime em vez de `ingested:` frontmatter → false positives de "recentes"
+- **Janela errada de "recentes"**: usar mtime (reseta em checkout/sync) ou grep de `ingested:` (ausente no schema 2) → use `recent-sources.py`
 - **Over-linking**: adicionar wikilinks em média confiança → só alta confiança edita source page, média vai no relatório
 
 ---
 
 ## Passo de síntese (extend)
 
-Após os steps 1-9, gere uma frase-síntese por cluster de conexões que cruza ≥2 domínios (consumida por report-agent F3.8/T7), com grounding via skill `writing/shape`. Não duplique o scanner: só adicione o exploit de síntese.
+Após os steps 1-9, gere uma frase-síntese por cluster de conexões que cruza ≥2 domínios (consumida pela F3.8 de `report-synthesis`), cada uma apoiada em pelo menos 2 sources citadas. Não duplique o scanner: só adicione o exploit de síntese.
 
 ## Quando NÃO usar
 
-- **Varredura recente já feita no ciclo** (semanal) — rodar de novo é duplicar; connection-finder é cadência, não on-demand.
+- **Varredura recente já feita no ciclo** (semanal) — rodar de novo é duplicar. Pedido manual vale quando o scan do ciclo ainda não saiu.
 - **Fonte sem síntese central (`## Tese`)** — stubs poluem o pool com falsa convergência; não incluir.
 - **Exploit de síntese específico** — o scanner varre cross-domain; não duplicar a varredura para um único alvo.
 - **Busca dirigida por tema conhecido** — para achar conexão específica, busca dirigida ganha da amostragem aleatória.
 
-Disambiguation: `connection-finder` varre fontes recentes vs vault (síntese ampla); `contradiction-sweep` procura contradições entre claims (não convergências); `daily-brief` resume o que mudou — finder conecta o que mudou ao que já existe.
+Disambiguation: `connection-finder` varre fontes recentes vs vault (síntese ampla); MODO SWEEP reconcilia contradições entre claims (o scan normal procura convergências e só sinaliza contradição); `daily-brief` resume o que mudou — finder conecta o que mudou ao que já existe.
 
 ---
 
+report-synthesis só agrega receipts F1+F2 em relatório. Conexões não óbvias e padrões convergentes são o escopo desta skill. Varredura já feita no ciclo e busca dirigida por tema conhecido ficam fora.
+
 ## Changelog
 
+- v2.4 (2026-12-13): coleta por `recent-sources.py --list` (data = `created:` em `ingest_schema: 2`, `ingested:` no legado). Pitfall: grep por `^ingested:` zera a janela desde outubro (schema 2 não tem o campo).
 - v2.3 (2026-06-23): +Step 7 Link Repair (`scripts/repair_links.py`). Pitfall: criar stubs no path EXATO do wikilink, não no path "correto" do CATEGORY_MAP.
 - v2.2 (2026-06-22): tese extraction para top clusters (grep `## Tese central`).
 - v2.1 (2026-06-22): `ingested:` no lugar de `mtime -7`; fallback `gshuf||shuf||sort -R`.

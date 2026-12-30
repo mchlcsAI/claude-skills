@@ -34,7 +34,7 @@ source_agent: report-agent
 status: active
 created: 2026-08-20
 description: "Use when: sintetizar receipts F1+F2 no relatório F3 do pipeline-drain — agregação JSON; fases vão para suas skills."
-updated: 2026-10-24
+updated: 2026-12-22
 reviewed: 2026-10-24
 reviewed-by: claude-sonnet-5-5 (achados: shield claude-opus-5-5)
 reviewed-scope: "Reescrita em 2026-10-24. Nao existe driver de F3 em scripts/; o contrato vivo e o workflow pipeline-drain/F3-relatorio.md, contra o qual a skill foi conferida (packet/result v2, limite de 3 itens por lista, evidence_refs, relatorio pipeline-drain-<data>.md, renderer pipeline-receipts.py). Removidos os passos que escreviam hot.md, register de contradicoes, kanban e chamavam audit-logging: contradiziam forbidden_effects e a regra de writer unico. Mantidos F3.1-F3.3 e o spot-check como metodo de analise. NAO conferido: references/ (templates-f3, meta-padroes, sintese-cruzada) e o reference-report-synthesis."
@@ -66,16 +66,21 @@ Contagens, métricas, distribuições e cobertura vêm do renderer, nunca do mod
 ## Método
 
 1. Ler os receipts do packet (F1 e F2). Receipt ausente: parar, não inventar.
-2. **F3.1 por cluster:** resumo (2–3 frases), convergências (≥2 sources concordando), contradições (com citação),
-   insights acionáveis, gaps. Agrupar por domínio, tópico central e tipo.
+   Formato: `clusters`, `cross_connections`, `gaps` e `implications`, até 3 itens cada. Cada item é 1 frase de até
+   280 caracteres, numa linha só, terminada em `.`, `!` ou `?` e sem nenhum deles antes do fim (nem em decimal ou
+   wikilink: página com ponto no nome vai como `page:<path>`), com 1 a 3 `evidence_refs`. O schema rejeita campo extra, e não há campo de resumo nem de veredito.
+2. **F3.1 por cluster:** convergência (≥2 sources concordando) em `clusters`; contradição e insight acionável em
+   `implications`, com as sources em `evidence_refs` (`F1:item:N`, `F2:item:N` ou `page:<path>`; trecho literal não
+   cabe no schema) e a contradição nomeada como tal no texto; lacuna em `gaps`. Agrupar por domínio, tópico central e tipo.
 3. **F3.2 cross-connections:** conexões não óbvias entre clusters ou com o vault antigo; `wikilink` que resolve; razão em 1 linha.
-4. **F3.3 vault impact:** priorizado, "alta" primeiro ([templates-f3](references/templates-f3.md)).
+4. **F3.3 vault impact:** em `implications`, impacto "alta" primeiro ([templates-f3](references/templates-f3.md)).
 5. **F3.6** (≥3 sources): [meta-padroes](references/meta-padroes.md).
    **F3.8** (fechamento semanal): [sintese-cruzada](references/sintese-cruzada.md).
 6. **F3.5 spot-check** de 3 source pages do run (tese central, informação preservada, wikilinks que resolvem).
-   Falhou em ≥1: veredito `PIPELINE FAIL: <motivo>` no resumo; não bloqueie à espera do Nexus.
+   Devolva ao Nexus o PASS ou FAIL de cada página em mensagem separada do JSON, para a seção F3.5 do relatório.
+   Falhou em ≥1: inclua `PIPELINE FAIL: <motivo>`, que ele registra no Resumo Executivo; não bloqueie à espera dele.
 
-Menos de 2 sources no run: pule F3.1 e F3.2. Zero sources: sem síntese; declare no resumo.
+Menos de 2 sources no run: pule F3.1 e F3.2. Zero sources: sem síntese; devolva o motivo do mesmo jeito, para o Resumo Executivo.
 O fire diário sem fechamento não roda F3: o relatório sai só com o núcleo v2 (ver workflow).
 
 ## Contrato do output

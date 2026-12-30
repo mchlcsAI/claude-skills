@@ -5,14 +5,14 @@ kind: reference
 name: debate
 version: 1.0
 tags: [reasoning, deliberation, architecture, decisions, two-perspective]
-updated: 2026-08-09
+updated: 2026-11-15
 description: "Spec do MODO DEBATE (2 lados) de [council](SKILL.md). Não é skill invocável. @debate [questão] — Deliberação formal entre duas perspectivas opostas para decisões arquiteturais ou de design onde a resposta certa não é óbvia. Produz confronto estruturado + arbitragem — não síntese suave."
 parent: 04-SYSTEM/automation/skills/reasoning/council/SKILL.md
 mode: "DEBATE (2 lados)"
 consolidated-by: R3
-reviewed-scope: "checagem mecanica + semantica: 8/8 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 10 secoes, 192 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
@@ -22,7 +22,7 @@ reviewed: 2026-10-04
 - [Protocolo](#protocolo)
 - [Completion](#completion)
 - [Failure modes](#failure-modes)
-- [Restrições## Restrições](#restrições-restrições)
+- [Restrições](#restrições)
 - [Relacionado](#relacionado)
 - [Mecanismos importados (council-of-high-intelligence)](#mecanismos-importados-council-of-high-intelligence)
 
@@ -161,7 +161,7 @@ Condição de revisão: [quando mudar de ideia]
 
 ---
 
-## Restrições## Restrições
+## Restrições
 
 - NUNCA executar Perspectivas A e B em sequência — paralelo obrigatório (sequencial contamina)
 - NUNCA deixar o árbitro emitir "depende" sem especificar a condição
@@ -188,5 +188,5 @@ Endurecem a deliberação contra groupthink e perguntas mal-formuladas:
   fazer steelman da posição oposta. Sem dissenso genuíno, sem veredito.
 - **Verdict lidera com incerteza:** veredito abre com "Perguntas Não-Resolvidas" +
   "Próximos Passos", não com consenso confiante. O que não se sabe importa mais que onde concordam.
-- **Multi-provider (opcional):** membros baratos via Ollama (model-router), síntese via Claude.
+- **Multi-modelo (opcional):** membros baratos em haiku-5-5/sonnet-5-6, síntese em opus-5-6 (Claude é o único runtime desde 2026-10-11).
   Reduz custo e diversifica raciocínio. Ref: model-router.

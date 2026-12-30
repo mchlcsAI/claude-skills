@@ -6,7 +6,7 @@
     "query": "Vou rodar um batch de ingest de 40 fontes agora na sessão interativa. Antes de começar, qual modo de execução devo escolher?",
     "files": [],
     "expected_behavior": [
-      "Pergunta o modo de execução antes de agir",
+      "Declara o modo claude como único runtime, sem oferecer alternativa",
       "Não executa o ingest antes de devolver a seleção"
     ],
     "kind": "positiva"

@@ -17,16 +17,16 @@ triggers:
   negative:
     - "ainda não tenho o material reunido (use writing-fragments)"
     - "rascunho com destino de publicação (use article-draft)"
-    - "texto já estruturado em artigo final"
+    - "texto já estruturado em artigo final (use content-design-review ou voice-registers)"
     - "revisar estrutura de texto pronto (use content-design-review)"
     - "mídia não-textual"
-updated: 2026-09-02
+updated: 2026-12-22
 consolidated-by: "R3 (absorveu writing-fragments, writing-beats como modos) · 2026-09-02 (writing-beats fundido no corpo como grão; writing-fragments promovido a skill)"
 reads: []
 writes: []
-reviewed-scope: "checagem mecanica + semantica: 0/0 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 14 secoes, 172 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 
 <what-to-do>
@@ -53,9 +53,9 @@ If there is no pile yet — the user has only a wish to write — stop and hand 
 
 Disambiguation: `writing-fragments` minera; `writing-shape` molda; `content-design` aplica as 5 regras a qualquer persistido; `content-design-review` reprova contra elas. Shape é o do meio.
 
-## Escolha do grão (primeiro passo real)
+## Escolha do grão (passo 3 do loop)
 
-Antes do loop, decida com o usuário em que grão o artigo cresce. A escolha muda o loop, não o resto:
+Decida com o usuário em que grão o artigo cresce. A escolha muda o loop, não o resto:
 
 - **Parágrafo** — cresce por blocos de argumento. Cada passo pergunta "dado esse parágrafo, o que o leitor precisa ouvir agora?". Bom para artigo argumentativo, doc técnico, post de tese.
 - **Beat** — cresce por movimentos de jornada, choose-your-own-adventure: a cada passo oferecer 2–3 beats candidatos, o usuário escolhe um, e a escolha revela o que o próximo passo destrava. Bom para narrativa, ensaio, texto com virada.
@@ -149,8 +149,9 @@ stack frameworks as decoration.
 
 ## Citation-verify
 
-Antes de afirmar fato com fonte, verificar contra CrossRef/OpenAlex/arXiv; sem match →
-marcar `[não-verificado]`. Reforça grounding. Liga a `cite-or-flag`.
+Afirmação factual sem fonte na pile recebe `[não-verificado]`. Com fonte, leva a fonte
+junto, na forma de `cite-or-flag`. Fonte suspeita ou afirmação de alta consequência: rode
+`cite-or-flag` antes de entregar, porque citação errada que já veio na pile passa sem marca.
 
 </supporting-info>
 
@@ -159,7 +160,7 @@ marcar `[não-verificado]`. Reforça grounding. Liga a `cite-or-flag`.
 - [ ] Grão escolhido com o usuário (parágrafo ou beat) antes do primeiro bloco.
 - [ ] Artigo em 1 arquivo de rascunho com blocos acordados, lidos do disco antes de cada escrita.
 - [ ] Cada bloco só se apoia em conceito grounded; lista de grounded mantida.
-- [ ] Toda afirmação de fonte verificada (CrossRef/OpenAlex/arXiv) ou marcada `[não-verificado]`.
+- [ ] Toda afirmação factual com a fonte citada, ou marcada `[não-verificado]`; fonte suspeita passou por `cite-or-flag`.
 - [ ] Nenhum fragmento novo minerado fora da pile; raw material intocado.
 - [ ] Estrutura escolhida só quando materialmente ajuda (uma framework, sem decoração).
 

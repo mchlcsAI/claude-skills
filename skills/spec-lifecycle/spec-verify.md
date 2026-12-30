@@ -2,13 +2,13 @@
 status: active
 kind: reference
 name: spec-verify
-version: 1.0
+version: 1.1
 type: skill
 author: Nexus Agent System
 created: 2026-05-28
 tags: [verification, spec-driven, quality-gate, acceptance-criteria, pre-implementation]
-updated: 2026-08-09
-description: "Spec do MODO VERIFICAR de [spec-lifecycle](SKILL.md). Não é skill invocável. @spec-verify [task-description] — Força especificação explícita antes de implementação. Claude escreve spec → verifica próprio output contra spec → reporta desvios. Reduz retrabalho ao detectar divergência earl"
+updated: 2026-12-24
+description: "Spec do MODO VERIFICAR de [spec-lifecycle](SKILL.md). Não é skill invocável. @spec-verify [task-description] — Força especificação explícita antes de implementação. Claude escreve spec → verifica próprio output contra spec → reporta desvios. Reduz retrabalho ao detectar divergência cedo."
 parent: "[spec-lifecycle](SKILL.md)"
 mode: "VERIFICAR"
 consolidated-by: R3
@@ -19,9 +19,9 @@ references:
 verifier: ["Require spec escrita antes do código e relatório de desvios contra acceptance criteria."]
 human_gate: true
 reads: []
-reviewed-scope: "checagem mecanica + semantica: 4/4 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=reference, 14 secoes, 143 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 ## Contents
 
@@ -136,7 +136,7 @@ Spec-verify resultado:
 - **Tarefa exploratória/protótipo** — protótipo não quer acceptance criteria; `dev/prototype`.
 - **Invocações automáticas** (cron/background) — spec-verify é modo interativo; sem operador para validar a spec, não aplica.
 
-Disambiguation: `spec-verify` é o MODO VERIFICAR de `meta/spec-lifecycle` — carregado por ela, não invocável pelo router; `dev/tdd` verifica comportamento via teste, `reason-judge` pontua qualidade por rubrica — nenhum substitui verificação contra spec.
+Disambiguation: `spec-verify` é o MODO VERIFICAR de `meta/spec-lifecycle` — carregado por ela, não invocável pelo router; `dev/tdd` verifica comportamento via teste, o juiz por rubrica (policy `agent-evals` §2.2) pontua qualidade por rubrica — nenhum substitui verificação contra spec.
 
 ## Fontes
 

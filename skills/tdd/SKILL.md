@@ -5,15 +5,15 @@ status: active
 kind: skill-proc
 resolver-status: exposed
 name: tdd
-description: "Use when: pedido de escrever o teste antes do código, ou de feature/bugfix com teste, tipo 'escreve o teste primeiro', 'faz TDD/red-green disso', 'adiciona teste pra essa função', 'corrige esse bug e cria o teste que pegava ele'. Dispara mesmo com código ou diff colado, sem o usuário dizer 'TDD'. Poda de suíte existente é test-audit; bug sem causa é diagnose."
+description: "Use when: pedido de teste antes do código, ou feature/bugfix com teste — 'escreve o teste primeiro', 'faz TDD/red-green disso', 'corrige esse bug e cria o teste que pegava ele'. Dispara com código colado. Poda é `test-audit`; bug sem causa, `diagnose`."
 skill: tdd
-version: 1.1
+version: 1.6
 author: Nexus Agent System
 source: mattpocock/skills (tdd + tests.md + mocking.md — merge R1 2026-08-09)
 trigger: ['/tdd', '@tdd', 'red-green-refactor', 'test-first']
 effort: low
 tags: [testing, tdd, red-green-refactor, tracer-bullet, vertical-slices]
-updated: 2026-09-28
+updated: 2026-12-27
 reads: []
 writes:
   - 06-GENERATED/tasks/lessons.md
@@ -24,6 +24,7 @@ triggers:
     - "red-green-refactor"
     - "test-first"
     - "feature nova com interface definida"
+    - "design pairwise test cases for many interacting parameters"
     - "fix de bug que deveria ter teste"
     - "adicione testes a esta função: <def>"
   negative:
@@ -39,9 +40,9 @@ references:
   - 04-SYSTEM/automation/skills/meta/spec-lifecycle/spec-verify
 verifier: ["Require red test escrito em seam pré-acordado antes do código e green após."]
 human_gate: true
-reviewed-scope: "checagem mecanica + semantica: 8/8 wikilinks resolvem; 1/1 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 15 secoes, 280 linhas; drift R12: 3 achados resolvidos (A/B/F)"
-reviewed-by: R13 (claude-sonnet; drift R12 corrigido)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. Nenhuma mudança de texto. Um revisor só."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
 
 
@@ -72,6 +73,10 @@ Não dá para testar tudo — acordar os seams na frente é o que faz o esforço
 crítico e lógica complexa em vez de cada edge case.
 
 Pergunta de abertura: "qual é a interface pública, e quais seams a gente testa?"
+
+Ao propor seams, dê o trade-off de cada um (o que cobre, custo de setup, velocidade) antes do user escolher. Lista só de nomes não basta para decidir (upstream issue #607).
+
+Teste E2E ou de browser entra **depois** que o comportamento funciona no seam rápido. Escrito primeiro, deixa cada ciclo RED→GREEN lento.
 
 ---
 
@@ -194,7 +199,7 @@ Fonte: openclaw/openclaw `test-audit` (2026-09-28).
 - [ ] Plano aprovado pelo user (behaviors priorizados)
 - [ ] Tracer bullet executado (1 teste → 1 impl → pass)
 - [ ] Loop incremental completo (todos behaviors cobertos)
-- [ ] Refactor estrutural deferido p/ /code-review (só tidy verde trivial no loop)
+- [ ] Refactor estrutural deferido p/ `code-optimize` antes do commit; `/code-review` revisa o diff (só tidy verde trivial no loop)
 - [ ] Suite completa passa
 - [ ] Zero features especulativas adicionadas
 
@@ -216,6 +221,12 @@ Fonte: openclaw/openclaw `test-audit` (2026-09-28).
 **Bad**: coupled a implementação. Mocka internals, testa private methods, verifica via DB query em vez de interface. Sinal: teste quebra em refactor sem behavior change.
 
 Exemplos de código bom vs ruim: se precisar calibrar um teste com exemplo concreto, leia [exemplos-bom-ruim](references/exemplos-bom-ruim.md).
+
+≥3 parâmetros que interagem (flags, config, plataforma): MODO MATRIZ — leia [matriz-pairwise](references/matriz-pairwise.md).
+
+Regra que vale para qualquer entrada (parser, merge, cálculo, idempotência): MODO PROPRIEDADE — leia [propriedades](references/propriedades.md).
+
+**DAMP antes de DRY**: cada teste legível sozinho, com setup explícito no próprio teste, mesmo com repetição. Helper só quando esconde ruído de setup, nunca o comportamento sob teste.
 
 Recurso com close ou rollback: injete falha no próprio cleanup; afirme erro primário mantido, mesmo dono retentado e trabalho novo recusado; registre o cleanup antes da ação.
 
@@ -257,11 +268,17 @@ Após cada execução:
 
 ## Restrições
 
-- NUNCA escrever todos testes antes de toda implementação (horizontal slicing)
-- NUNCA testar private methods ou internals
-- NUNCA adicionar features especulativas sem teste que exija
-- NUNCA refactor enquanto RED
-- NUNCA remover, pular ou enfraquecer teste para ficar verde
+- Refactor só em GREEN: em RED não dá para saber se quebrou o refactor ou o código novo.
+- Mantenha a força dos testes existentes. Remover, pular ou enfraquecer um para ficar verde esconde a regressão que ele pegava.
+- Pedido de implementar antes do teste, ou de escrever teste "só para constar" sem rodar: recuse a ordem em uma frase e proponha o primeiro teste que falha.
+
+Racionalizações observadas sem esta skill (pressure test 2026-11-15, hotfix de 1 linha sob prazo) → resposta:
+
+| Racionalização | Resposta |
+|---|---|
+| "é uma linha, deploy em 5 minutos" | Teste de regressão de 1 caso custa menos que o prazo; fix sem RED não prova que pega o bug. |
+| "não tem suíte nem gate para estender" | Crie o arquivo de teste ao lado; sem suíte é motivo para nascer uma, não para pular. |
+| "sei pela lógica que antes falhava" | Inferência não é RED observado: rode o teste contra o código antigo e cite a falha. |
 
 ---
 
@@ -273,6 +290,8 @@ Após cada execução:
 - **Dívida de cobertura em código legado sem seams** — sem seam pré-acordado, vertical slices não encaixam; `complexity-ratchet` complementa depois, não junto.
 
 Disambiguation: `dev/tdd` implementa test-first; `spec-verify` verifica spec contra implementação (depois do fato); `meta/spec-lifecycle` escreve a spec antes — TDD assume spec existente.
+
+Dispara mesmo com código ou diff colado, sem o usuário dizer 'TDD'. Também para 'adiciona teste pra essa função'. Poda de suíte existente é test-audit; bug sem causa é diagnose. Config pura e protótipo throwaway ficam fora.
 
 ## Relacionado
 

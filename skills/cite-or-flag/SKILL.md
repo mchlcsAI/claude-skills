@@ -1,14 +1,14 @@
 ---
 origin: native
 status: active
-version: "1.0.0"
+version: "1.1.1"
 kind: skill-proc
 resolver-status: exposed
 name: cite-or-flag
 description: "Use when: afirmação de alta consequência precisa de fonte · suspeita de citação inventada. Verificação de fato/citação — cita fonte real ou marca [não-verificado]. Anti-fabricação cross-system."
 type: skill
 created: 2026-06-27
-updated: 2026-07-06
+updated: 2026-12-24
 reads: []
 writes: []
 triggers:
@@ -16,18 +16,19 @@ triggers:
     - "afirmação de alta consequência precisa de fonte"
     - "suspeita de citação inventada"
     - "verificação de fato/citação"
+    - "usar API de biblioteca em versão específica"
   negative:
     - "afirmação trivial sem risco"
     - "fonte já verificada"
 
-reviewed-scope: "checagem mecanica + semantica: 0/0 wikilinks resolvem; 0/0 paths citados existem; 0 par modelo-effort invalido; drift semantico 0 (regras 1-6 R12); kind=skill-proc, 6 secoes, 66 linhas"
-reviewed-by: R12 (mimo-v2.6-pro lotes 1-5, claude-haiku lotes 6-12, varredura claude-opus-5-5)
-reviewed: 2026-10-04
+reviewed-scope: "Lido inteiro em 2026-12-24, com paths, comandos e modos citados conferidos no disco. As correções desta data foram propostas pelo próprio revisor e aplicadas pelo forge (W9); sem segundo revisor."
+reviewed-by: claude-opus-5-6
+reviewed: 2026-12-24
 ---
- cite-or-flag — citar ou sinalizar
+# cite-or-flag — citar ou sinalizar
 
 Aplica quando: agente afirma fato verificável (número, lei, norma, citação, data, preço).
-Reusa o mecanismo citation-verify (T37/opendraft) generalizado p/ além de papers.
+Vale para qualquer fato verificável, não só papers.
 
 ## Quando NÃO usar
 
@@ -41,21 +42,29 @@ Disambiguation: `cite-or-flag` verifica citação/fato de alta consequência; `c
 ## Regra
 1. Fato verificável → tem fonte? Sim: citar (autor/lei-art./URL/data).
 2. Não tem fonte → marcar `[não-verificado]`, não afirmar como certo.
-3. Texto normativo/citação literal → **verbatim**, nunca parafrasear (ver T41a).
+3. Texto normativo/citação literal → **verbatim**, nunca parafrasear.
+
+## MODO API
+
+Aplica quando: código vai usar API de lib/framework.
+1. Detectar a versão instalada no manifesto/lockfile (`package.json`, `pyproject`, `go.mod`, `Cargo.lock`).
+2. Buscar a doc oficial DESSA versão, não a mais recente.
+3. Citar deep link com versão e âncora (URL da doc + `#ancora`) no comentário ou na PR.
+4. Doc não encontrada → `[não-verificado]`; não inventar assinatura.
 
 ## Systems de alto risco de fabricação (registrar disponível)
 - **concurso-coach:** lei seca, súmula, jurisprudência.
 - **finance:** preço, Selic, DARF, múltiplo, data de balanço.
-- **tjam-Lex:** artigo/inciso/norma.
+- **sistema institucional:** artigo/inciso/norma.
 - Validação de fonte vault-wide vive **aqui** (`cite-or-flag`) — desde 2026-07-02, quando `source-validator` (knowledge) foi arquivado c/ a dissolução do Knowledge System.
 
 ## Liga a
-hallucination-gate (T15/adversarial-gate), citation-verify (T37).
+`adversarial-gate` (hallucination-gate).
 
 ## Completion
 
 - [ ] Fato de alta consequência SEM fonte foi flagado (nunca silenciado).
-- [ ] Fonte citada (wikilink) para afirmação verificável.
+- [ ] Fonte citada (wikilink, autor, lei-art. ou URL com data) para afirmação verificável. Forma: `<fato> (<fonte>, <data>)`; sem fonte, `<fato> [não-verificado]`.
 - [ ] Quando não há fonte: `[não-verificado]` presente e visível.
 
 ## Failure modes
